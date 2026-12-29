@@ -21,15 +21,28 @@
   <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.500"/><path d="M9 21h6M12 13.500V8m-2.500 2L12 7.500 14.500 10"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M3 14.500c0-5 4-8 9-8s9 3 9 8c0 1-.8 1.800-1.800 1.800h-2.400c-.9 0-1.600-.7-1.700-1.600l-.2-1.500a13 13 0 0 0-5.800 0l-.2 1.500c-.1.900-.8 1.600-1.700 1.600H4.800c-1 0-1.800-.8-1.800-1.800Z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
 </svg>
 
+<svg class="tintas" aria-hidden="true"><defs>
+  <linearGradient id="penhasco" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c58d53"/><stop offset="1" stop-color="#704626"/></linearGradient>
+  <linearGradient id="rocha" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#9ab098"/><stop offset="1" stop-color="#5f7a6d"/></linearGradient>
+  <radialGradient id="raso"><stop offset=".55" stop-color="#8ff0d6" stop-opacity=".75"/><stop offset="1" stop-color="#8ff0d6" stop-opacity="0"/></radialGradient>
+  <radialGradient id="aura"><stop stop-color="#fff3b8" stop-opacity=".8"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <main id="home" hidden>
   <section id="sea" aria-label="Escolha a ilha do idioma">
     <svg id="route" aria-hidden="true"><path/></svg>
     <i class="cloud"></i><i class="cloud"></i><i class="cloud"></i>
+    <i class="light"></i>
+    <button id="whale" type="button" aria-label="Baleia" tabindex="-1"><svg viewBox="0 0 160 110"><g class="spout"><path d="M70 40C70 18 54 14 46 22M70 40C70 18 88 12 96 21M70 40V16" fill="none" stroke="#e6fff6" stroke-width="6" stroke-linecap="round"/></g><g class="swim"><path d="M128 74c10-10 8-22 2-32 12 0 17 5 19 12 4-6 9-9 13-8-1 16-12 30-28 34Z" fill="#2f6f96"/><path d="M12 82C14 54 42 42 74 42c32 0 52 18 66 32-10 12-26 20-46 20H34C20 94 12 90 12 82Z" fill="#3f8ab5"/><path d="M14 86c18-8 46-8 70 8H34C22 94 16 91 14 86Z" fill="#d5f0f5"/><circle cx="38" cy="72" r="4.500" fill="#12252f"/><circle cx="39.500" cy="70.500" r="1.500" fill="#fff"/><path d="M22 80q9 5 18 1" fill="none" stroke="#1f5575" stroke-width="3" stroke-linecap="round"/></g><path d="M-4 90q14-9 28 0t28 0 28 0 28 0 28 0 28 0v24H-4Z" fill="#1f8f80"/><path d="M-4 90q14-9 28 0t28 0 28 0 28 0 28 0 28 0" fill="none" stroke="#d9fff2" stroke-width="3" opacity=".7"/></svg></button>
+    <i class="ship"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 8v50" stroke="#6b4327" stroke-width="4"/><path d="M44 10c18 10 24 26 24 42H44Z" fill="#fffaf0"/><path d="M36 18C24 28 18 40 16 52h20Z" fill="#ffc83d"/><path d="M10 57h60c-3 12-10 17-20 17H28c-9 0-16-6-18-17Z" fill="#c9602f"/><path d="M4 74q9-6 18 0t18 0 18 0 18 0" fill="none" stroke="#d9fff2" stroke-width="3"/></svg></i>
+    <i class="birds"><svg viewBox="0 0 120 60" aria-hidden="true"><path d="M8 30q12-14 20 0 8-14 20 0M52 14q10-12 17 0 7-12 17 0M70 46q9-11 15 0 6-11 15 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></i>
     <div id="guide"><p id="bubble" class="bubble" role="status"></p><div id="boat"><div id="homeLeo"></div>
       <svg class="hull" viewBox="0 0 200 70" aria-hidden="true"><ellipse cx="100" cy="58" rx="98" ry="11" fill="#d9fff2" opacity=".45"/><path d="M6 10Q100 26 194 6C188 40 166 60 140 60H62C34 60 12 42 6 10Z" fill="#c9602f"/><path d="M10 26Q100 42 189 23C182 46 162 60 140 60H62C38 60 18 48 10 26Z" fill="#9c4220"/><path d="M6 10Q100 26 194 6" fill="none" stroke="#ffc83d" stroke-width="7" stroke-linecap="round"/></svg></div></div>
   </section>
@@ -111,7 +124,7 @@
     <button class="round" id="screen" data-video-only aria-pressed="false" aria-label="Mostrar tela"><svg><use href="#i-screen"/></svg></button>
     <span class="pop"><button class="round" id="react" aria-expanded="false" aria-label="Reagir"><svg><use href="#i-smile"/></svg></button><span id="emojis" hidden></span></span>
     <button class="round" id="chatToggle" aria-expanded="false" aria-controls="chat" aria-label="Chat"><svg><use href="#i-chat"/></svg></button>
-    <button class="round" id="settingsOpen" aria-label="Ajustes de som"><svg><use href="#i-gear"/></svg></button>
+    <button class="round" id="settingsOpen" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
     <button id="assistant" aria-pressed="false" hidden><svg><use href="#i-logo"/></svg><span>Chamar o Léo</span></button>
     <button class="round danger" id="leave" aria-label="Sair"><svg><use href="#i-phone"/></svg></button>
   </footer>
@@ -128,11 +141,14 @@
   <form method="dialog" class="row"><button value="ok" class="primary">Chamar o Léo</button><button value="">Agora não</button></form>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
-  <h2 id="settingsTitle">Ajustes de som</h2>
+  <h2 id="settingsTitle">Ajustes</h2>
   <label for="micCall">Microfone</label>
   <select id="micCall" class="micSelect"></select>
   <label class="tick"><input type="checkbox" class="headset"> Estou de fone de ouvido</label>
   <p>Com fone, o Léo ouve você melhor quando os dois falam ao mesmo tempo. Marque só se estiver mesmo de fone, senão os outros ouvem eco.</p>
+  <div data-video-only><label for="shareKind">Quando eu mostrar a tela</label>
+  <select id="shareKind"><option value="movimento">Jogos e vídeos: movimento suave</option><option value="texto">Textos e slides: letras nítidas</option></select>
+  <p>Vale a partir da próxima vez que você mostrar a tela.</p></div>
   <form method="dialog"><button class="primary">Pronto</button></form>
 </dialog>
 <div id="audio" hidden></div>

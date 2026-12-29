@@ -1,5 +1,5 @@
-import { Room, RoomEvent, Track, VideoPresets, createAudioAnalyser } from '/livekit-client.mjs';
-import { canListen, createListener, isStop } from '/fala.js';
+import { Room, RoomEvent, Track, VideoPresets, createAudioAnalyser, createLocalVideoTrack } from '/livekit-client.mjs';
+import { canListen, createListener, isStop, phone } from '/fala.js';
 import { createFly, createLeo } from '/leo.js';
 import { MUNDO, islandSvg } from '/mundo.js';
 
@@ -15,6 +15,9 @@ let ackTimer; // avisa se o assistente não confirmar a pergunta
 let token = null, assistantEnabled = false;
 let room = null, leaving = false, preview = null;
 const want = { mic: false, cam: false };
+/* No celular só um programa usa o microfone por vez: enquanto o Léo escuta, a chamada empresta o dela. */
+let lent = false, hush = false, giveBack = false, quiet = false;
+const micOn = () => (lent ? !hush : !!room?.localParticipant.isMicrophoneEnabled);
 const tiles = new Map(); // identidade -> bloco na tela
 const HUES = ['#8fd63f', '#ffa13d', '#5fb8f2', '#ff9cc0', '#f4cf3a'];
 let micId = localStorage.getItem('microfone') || undefined;
@@ -44,6 +47,7 @@ function meter(stream) {
 }
 
 /* ---------- antes de entrar ---------- */
+const CAMERA = { resolution: VideoPresets.h720.resolution };
 function mediaMessage(e) {
   if (e.name === 'NotAllowedError') return 'O navegador bloqueou o acesso. Libere câmera e microfone no cadeado da barra de endereço.';
   if (e.name === 'NotFoundError') return 'Câmera ou microfone não encontrado. Você ainda pode entrar para acompanhar.';
@@ -52,7 +56,8 @@ function mediaMessage(e) {
 }
 
 function stopPreview() {
-  preview?.getTracks().forEach((t) => t.stop());
+  preview?.detach();
+  preview?.stop();
   preview = null;
 }
 
@@ -115,11 +120,13 @@ async function lobbyToggle(kind) {
   }
   if (!navigator.mediaDevices) throw new Error('A captura exige HTTPS');
   if (kind === 'mic') await startCheck();
-  else preview = await navigator.mediaDevices.getUserMedia({ video: true });
+  else (preview = await createLocalVideoTrack(CAMERA)).attach($('preview'));
   want[kind] = true;
 }
 
 async function toggle(kind) {
+  if (room && kind === 'mic' && lent) { hush = !hush; return render(); }
+  if (room && kind === 'mic' && phone && direct) return listen('conversa'); // a sós, o microfone é só do Léo
   const buttons = all(`[data-toggle=${kind}]`);
   buttons.forEach((b) => { b.disabled = true; });
   try {
@@ -137,67 +144,122 @@ async function toggle(kind) {
 }
 
 /* ---------- interface da chamada ---------- */
-const setStatus = (text) => { $('status').textContent = text; };
+let noticeTimer;
+const setStatus = (text) => { clearTimeout(noticeTimer); $('status').textContent = text; };
+/* Aviso passageiro: some sozinho e volta a mostrar quem está na sala. */
+const notice = (text) => { setStatus(text); noticeTimer = setTimeout(() => room && countStatus(), 6000); };
 function countStatus() {
   if (direct) return setStatus('Só você e o Léo');
   const n = [...room.remoteParticipants.keys()].filter((id) => id !== 'assistente').length + 1;
   setStatus(n === 1 ? 'Só você está aqui. Envie o link para alguém entrar.' : `${n} pessoas na sala`);
 }
 
-function createTile() {
-  const root = document.createElement('div');
+const newVideo = () => {
   const video = document.createElement('video');
-  const avatar = document.createElement('span');
-  const letter = document.createElement('i'), nameTag = document.createElement('span');
+  video.autoplay = video.playsInline = video.muted = true; // o áudio toca em elementos próprios
+  return video;
+};
+const tool = (name, text, action) => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', title: text, onclick: action });
+  b.setAttribute('aria-label', text);
+  b.append(icon(name));
+  return b;
+};
+
+function createTile(key) {
+  const root = document.createElement('div'), video = newVideo();
+  const avatar = document.createElement('span'), letter = document.createElement('i');
+  const caption = document.createElement('span'), nameTag = document.createElement('span'), tools = document.createElement('span');
   const muted = icon('mic-off');
   muted.setAttribute('role', 'img');
   muted.setAttribute('aria-label', 'Microfone desligado');
+  const tile = { root, video, letter, nameTag, muted, track: null };
+  tile.expand = tool('expand', 'Expandir', () => { focus = focus === key ? null : key; render(); });
+  tools.append(tile.expand, tool('full', 'Tela cheia', () => fullscreen(tile)));
+  root.className = 'tile new'; avatar.className = 'avatar'; caption.className = 'caption'; tools.className = 'tools';
   avatar.append(letter);
-  const caption = document.createElement('span');
-  root.className = 'tile new'; caption.append(muted, nameTag); avatar.className = 'avatar'; caption.className = 'caption';
-  video.autoplay = video.playsInline = video.muted = true; // o áudio toca em elementos próprios
-  root.append(video, avatar, caption);
+  caption.append(muted, nameTag);
+  root.append(video, avatar, caption, tools);
+  root.ondblclick = (e) => { if (!e.target.closest('button')) fullscreen(tile); };
+  root.onpointermove = () => { // na tela cheia, nome e botões somem quando o mouse para
+    root.classList.remove('idle');
+    clearTimeout(tile.rest);
+    tile.rest = setTimeout(() => root.classList.add('idle'), 1800);
+  };
   $('grid').append(root);
-  return { root, video, avatar, letter, nameTag, muted, caption, track: null };
+  return tile;
 }
 
+let focus = null; // bloco que a pessoa expandiu
+async function fullscreen(tile) {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  tile.root.classList.add('idle');
+  try {
+    if (tile.root.requestFullscreen) await tile.root.requestFullscreen({ navigationUI: 'hide' });
+    else if (tile.track && tile.video.webkitEnterFullscreen) tile.video.webkitEnterFullscreen(); // iPhone só abre o vídeo
+    else throw 0;
+  } catch { notice('Este navegador não abriu a tela cheia. Use o botão de expandir.'); }
+}
+document.addEventListener('fullscreenchange', () => { layout(); });
+
+/* Cada faixa ganha um elemento de vídeo novo: reaproveitar o antigo deixava a tela preta. A inicial fica até a imagem chegar. */
+function show(tile, track) {
+  if (tile.track === track) return;
+  tile.track?.detach(tile.video);
+  tile.track = track;
+  const video = newVideo();
+  tile.root.classList.remove('live');
+  video.onloadeddata = () => { if (tile.video === video) tile.root.classList.add('live'); };
+  tile.video.replaceWith(video);
+  tile.video = video;
+  track?.attach(video);
+}
+
+const SCREEN = '#tela';
 function paint(p) {
-  if (!tiles.has(p.identity)) tiles.set(p.identity, createTile());
-  const tile = tiles.get(p.identity);
-  const self = p === room.localParticipant;
+  const self = p === room.localParticipant, name = self ? 'Você' : p.name || 'Convidado';
   const live = (source) => {
     const pub = p.getTrackPublication(source);
-    return pub && !pub.isMuted ? pub.videoTrack : undefined;
+    return (pub && !pub.isMuted && pub.videoTrack) || null;
   };
+  const draw = (key, track, screen) => {
+    if (!tiles.has(key)) tiles.set(key, createTile(key));
+    const tile = tiles.get(key), c = tile.root.classList;
+    show(tile, track);
+    tile.letter.textContent = [...(self ? p.name || 'V' : name)][0].toUpperCase();
+    tile.nameTag.textContent = screen ? `${name} · tela` : name;
+    tile.muted.toggleAttribute('hidden', screen || p.isMicrophoneEnabled || (self && lent && !hush));
+    tile.root.style.setProperty('--hue', HUES[[...p.identity].reduce((sum, x) => sum + x.charCodeAt(0), 0) % HUES.length]);
+    c.toggle('screen', screen);
+    c.toggle('mirror', self && !screen);
+    c.toggle('speaking', !screen && p.isSpeaking);
+    c.toggle('big', focus === key);
+    const text = focus === key ? 'Voltar ao normal' : 'Expandir';
+    tile.expand.title = text; tile.expand.setAttribute('aria-label', text);
+    tile.expand.querySelector('use').setAttribute('href', focus === key ? '#i-shrink' : '#i-expand');
+  };
+  draw(p.identity, live(Track.Source.Camera), false);
   const screen = live(Track.Source.ScreenShare);
-  const track = screen ?? live(Track.Source.Camera) ?? null;
-  if (tile.track !== track) {
-    tile.track?.detach(tile.video);
-    track?.attach(tile.video);
-    tile.track = track;
-  }
-  const name = self ? 'Você' : p.name || 'Convidado';
-  tile.video.hidden = !track;
-  tile.avatar.hidden = !!track;
-  tile.letter.textContent = [...(self ? p.name || 'V' : name)][0].toUpperCase();
-  tile.nameTag.textContent = screen ? `${name} · tela` : name;
-  tile.muted.toggleAttribute('hidden', p.isMicrophoneEnabled);
-  tile.root.style.setProperty('--hue', HUES[[...p.identity].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HUES.length]);
-  tile.root.classList.toggle('screen', !!screen);
-  tile.root.classList.toggle('mirror', self && !screen);
-  tile.root.classList.toggle('speaking', p.isSpeaking);
+  if (screen) draw(p.identity + SCREEN, screen, true); else removeTile(p.identity + SCREEN);
+}
+function removeTile(key) {
+  const tile = tiles.get(key);
+  if (!tile) return;
+  tile.track?.detach(tile.video);
+  tile.root.remove();
+  tiles.delete(key);
+  if (focus === key) focus = null;
 }
 
 /* Redesenha tudo a partir do estado da sala; chamado a cada evento. */
 function render() {
   const me = room?.localParticipant;
-  const on = me ? { mic: me.isMicrophoneEnabled, cam: me.isCameraEnabled } : want;
+  const on = me ? { mic: micOn(), cam: me.isCameraEnabled } : want;
   for (const kind of ['mic', 'cam']) all(`[data-toggle=${kind}]`).forEach((b) => {
     b.setAttribute('aria-pressed', on[kind]);
     b.querySelector('use').setAttribute('href', on[kind] ? `#i-${kind}` : `#i-${kind}-off`);
   });
   if (!room) {
-    $('preview').srcObject = preview;
     $('previewOff').hidden = !!preview;
     return;
   }
@@ -209,15 +271,11 @@ function render() {
   label($('assistant'), helper ? 'Dispensar o Léo' : 'Chamar o Léo');
   if (!helper && listener) listener.stop();
   if (!helper) bot = { ...IDLE };
-  listener?.sync(!me.isMicrophoneEnabled);
+  listener?.sync(!micOn() || (phone && !headset && bot.estado === 'falando')); // sem fone, o celular ouviria o próprio Léo
   const people = [me, ...room.remoteParticipants.values()].filter((p) => p.identity !== 'assistente');
   paintLine(helper);
   const present = new Set(people.map((p) => p.identity));
-  for (const [id, tile] of tiles) if (!present.has(id)) {
-    tile.track?.detach(tile.video);
-    tile.root.remove();
-    tiles.delete(id);
-  }
+  for (const key of [...tiles.keys()]) if (!present.has(key.replace(SCREEN, ''))) removeTile(key);
   people.forEach(paint);
   layout();
 }
@@ -250,7 +308,8 @@ function layout() {
   const W = $('grid').clientWidth, H = $('grid').clientHeight;
   if (!W || !H) return;
   const list = [...tiles.values()].map((t) => t.root), narrow = W < 700;
-  const screens = list.filter((el) => el.classList.contains('screen')), others = list.filter((el) => !screens.includes(el));
+  const big = list.filter((el) => el.classList.contains('big'));
+  const screens = big.length ? big : list.filter((el) => el.classList.contains('screen')), others = list.filter((el) => !screens.includes(el));
   if (screens.length) { // a tela fica grande e as pessoas vão para o lado
     const side = !others.length ? 0 : narrow ? Math.min(110, H * 0.25) : Math.min(230, W * 0.2), g = side && GAP;
     place(screens, 0, narrow ? W : W - side - g, 0, narrow ? H - side - g : H, [16 / 9]);
@@ -270,16 +329,18 @@ function addMessage(name, text) {
 }
 
 /* Reações: sobem do quadro de quem mandou. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const EMOJIS = ['👏', '😂', '❤️', '😮', '👋', '🔥'];
 function react(identity, emoji) {
   const tile = tiles.get(identity)?.root;
   if (!EMOJIS.includes(emoji) || !tile) return;
-  for (let i = 0; i < 5; i++) {
+  for (const old of [...tile.querySelectorAll('.float')].slice(0, -15)) old.remove();
+  for (let i = 0; i < (calm.matches ? 1 : 5); i++) { // com as animações do sistema desligadas, aparece um só e some
     const bit = document.createElement('span');
     bit.className = 'float'; bit.textContent = emoji;
-    bit.style.left = `${30 + Math.random() * 40}%`; bit.style.animationDelay = `${i * 110}ms`;
+    bit.style.left = `${calm.matches ? 45 : 22 + Math.random() * 50}%`; bit.style.animationDelay = `${i * 130}ms`;
     bit.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`);
-    bit.onanimationend = () => bit.remove();
+    setTimeout(() => bit.remove(), calm.matches ? 1500 : 2100 + i * 130); // não depende do fim da animação
     tile.append(bit);
   }
   leo.hop();
@@ -288,13 +349,14 @@ function react(identity, emoji) {
 /* ---------- sala ---------- */
 function createRoom() {
   const r = new Room({
-    adaptiveStream: true, // baixa só a qualidade que cabe no tamanho exibido
+    adaptiveStream: { pixelDensity: 'screen' }, // baixa só a qualidade que cabe no tamanho exibido, contando a densidade da tela
     dynacast: true, // não envia qualidades que ninguém está vendo
     audioCaptureDefaults: micOptions(),
-    videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
+    videoCaptureDefaults: CAMERA,
+    publishDefaults: { videoEncoding: { maxBitrate: 2_500_000, maxFramerate: 30 }, stopMicTrackOnMute: phone },
   });
   const redraw = () => room === r && render();
-  for (const e of ['TrackMuted', 'TrackUnmuted', 'TrackUnsubscribed', 'LocalTrackPublished', 'LocalTrackUnpublished', 'ActiveSpeakersChanged'])
+  for (const e of ['TrackMuted', 'TrackUnmuted', 'TrackUnsubscribed', 'TrackUnpublished', 'LocalTrackPublished', 'LocalTrackUnpublished', 'ActiveSpeakersChanged'])
     r.on(RoomEvent[e], redraw);
   for (const e of ['ParticipantConnected', 'ParticipantDisconnected'])
     r.on(RoomEvent[e], () => { if (room === r) { render(); countStatus(); } });
@@ -328,8 +390,8 @@ function createRoom() {
 function backToLobby(message) {
   listener?.stop();
   myMeter?.close(); myMeter = null;
-  tiles.forEach((t) => { t.track?.detach(t.video); t.root.remove(); });
-  tiles.clear();
+  [...tiles.keys()].forEach(removeTile);
+  lent = hush = false;
   $('audio').replaceChildren();
   room = null;
   want.mic = want.cam = false;
@@ -347,7 +409,9 @@ async function join(name) {
   const r = createRoom();
   await r.connect(data.url, data.token);
   room = r;
-  stopPreview();
+  const camera = preview; // a mesma câmera segue na chamada: fechar e reabrir em seguida às vezes a deixava sem imagem
+  camera?.detach();
+  preview = null;
   stopCheck();
   $('lobby').hidden = true;
   $('call').hidden = false;
@@ -355,8 +419,8 @@ async function join(name) {
   render();
   r.startAudio().catch(() => {});
   for (const [on, enable] of [
-    [want.mic, () => r.localParticipant.setMicrophoneEnabled(true)],
-    [want.cam, () => r.localParticipant.setCameraEnabled(true)],
+    [want.mic && !(phone && direct), () => r.localParticipant.setMicrophoneEnabled(true)],
+    [camera, () => r.localParticipant.publishTrack(camera, { source: Track.Source.Camera })],
   ]) if (on) try { await enable(); } catch (e) { setStatus(mediaMessage(e)); }
   if (room === r) render();
 }
@@ -402,7 +466,7 @@ function interrupt() {
 function paintLine(helper) {
   $('line').hidden = !helper;
   if (!helper) return;
-  const muted = !room.localParticipant.isMicrophoneEnabled;
+  const muted = !micOn();
   $('talk').textContent = mode === 'conversa' ? 'Encerrar' : 'Conversar';
   $('talk').setAttribute('aria-pressed', mode === 'conversa');
   $('once').textContent = mode === 'pergunta' ? 'Cancelar pergunta' : 'Só uma pergunta';
@@ -410,8 +474,9 @@ function paintLine(helper) {
   $('cut').hidden = bot.estado === 'aguardando';
   $('lineState').textContent = mode && muted ? 'Seu microfone está mudo. Ligue para ele ouvir você.'
     : bot.estado === 'pensando' ? 'Pensando…'
-      : bot.estado === 'falando' ? (mode === 'conversa' ? 'Falando. É só falar por cima para interromper.' : 'Falando')
-        : mode ? 'Ouvindo você. Pode falar.' : 'Léo';
+      : bot.estado === 'falando' ? (mode !== 'conversa' ? 'Falando' : phone && !headset ? 'Falando. Toque em “Interromper” para cortar.' : 'Falando. É só falar por cima para interromper.')
+        : mode && quiet ? 'Não ouvi nada. Fale mais perto ou escreva no chat.'
+          : mode ? (lent && !direct ? 'Ouvindo você. Os outros não ouvem enquanto isso.' : 'Ouvindo você. Pode falar.') : 'Léo';
   leo.mood = bot.estado === 'pensando' ? 'pensando' : bot.estado === 'falando' ? 'falando' : mode && !muted ? 'ouvindo' : 'parado';
 }
 
@@ -423,7 +488,7 @@ async function sendChat(text) {
 async function ask(texto, extra = { origem: 'chat' }) {
   await publish('assistente', JSON.stringify({ texto, ...extra }));
   clearTimeout(ackTimer);
-  ackTimer = setTimeout(() => setStatus('O Léo ainda não confirmou. Ele pode estar terminando outra resposta.'), 8000);
+  ackTimer = setTimeout(() => notice('O Léo ainda não confirmou. Ele pode estar terminando outra resposta.'), 8000);
 }
 
 async function listen(kind) {
@@ -431,7 +496,15 @@ async function listen(kind) {
   listener?.stop();
   if (same) return;
   if (!canListen) return setStatus(NO_SPEECH);
-  if (!room.localParticipant.isMicrophoneEnabled) {
+  if (phone) {
+    giveBack = room.localParticipant.isMicrophoneEnabled;
+    if (giveBack) {
+      await room.localParticipant.setMicrophoneEnabled(false); // para a captura e solta o aparelho
+      await new Promise((r) => setTimeout(r, 350));
+      if (!room) return;
+    }
+    lent = true; hush = quiet = false;
+  } else if (!room.localParticipant.isMicrophoneEnabled) {
     await toggle('mic');
     if (!room?.localParticipant.isMicrophoneEnabled) return;
   }
@@ -439,9 +512,10 @@ async function listen(kind) {
   guard = 1;
   if (kind === 'pergunta') interrupt();
   const mine = listener = createListener({
-    getTrack: micTrack, getSpoken: spokenNow, lang: $('lang').value, once: kind === 'pergunta',
+    getTrack: phone ? () => null : micTrack, getSpoken: spokenNow, lang: $('lang').value, once: kind === 'pergunta',
     onInterim(text) { $('line').dataset.show = 'heard'; $('heard').textContent = text; $('heard').className = 'draft'; },
-    onVoice: interrupt,
+    onVoice() { quiet = false; interrupt(); },
+    onQuiet() { quiet = true; if (room) render(); },
     async onTurn({ texto, alternativas, confianca }) {
       $('line').dataset.show = 'heard';
       $('heard').textContent = texto;
@@ -455,9 +529,13 @@ async function listen(kind) {
     onStop(error) {
       if (listener !== mine) return;
       listener = null; mode = null;
+      if (lent) {
+        lent = false;
+        if (giveBack && !hush) room?.localParticipant.setMicrophoneEnabled(true).catch((e) => setStatus(mediaMessage(e))).then(() => room && render());
+      }
       duck(false);
       if (error) setStatus({
-        'not-allowed': 'Libere o microfone no cadeado da barra de endereço para falar com o Léo.',
+        'not-allowed': phone ? 'Toque em “Conversar” para o Léo ouvir você. Se não funcionar, libere o microfone nas permissões do site.' : 'Libere o microfone no cadeado da barra de endereço para falar com o Léo.',
         'audio-capture': 'O navegador não encontrou o microfone.',
         network: NO_SPEECH, 'service-not-allowed': NO_SPEECH,
       }[error] ?? `A transcrição falhou (${error}). Escreva no chat começando com “Léo”.`);
@@ -500,7 +578,9 @@ function dress() {
   const place = MUNDO[$('lang').value] ?? MUNDO['pt-BR'];
   for (const l of [leo, lobbyLeo]) l.color(place.cor);
   if (!direct) return;
-  if (!$('scene').firstChild) $('scene').innerHTML = '<i class="sun"></i><i class="cloud"></i><i class="cloud"></i><i class="waves"></i>';
+  if (!$('scene').firstChild) $('scene').innerHTML = `<i class="sun"></i><i class="cloud"></i><i class="cloud"></i><i class="waves"></i><span id="air">${'<i></i>'.repeat(18)}</span>`;
+  $('line').dataset.ar = place.ar;
+  place.ceu.forEach((c, i) => $('line').style.setProperty(`--ceu${i + 1}`, c));
   const olds = $('scene').querySelectorAll('.far'), far = document.createElement('span');
   olds.forEach((old) => { old.classList.add('gone'); setTimeout(() => old.remove(), 900); }); // a ilha antiga vai embora e a nova chega
   far.className = olds.length ? 'far come' : 'far';
@@ -597,9 +677,22 @@ $('joinForm').onsubmit = async (e) => {
   $('join').disabled = false;
 };
 all('[data-toggle]').forEach((b) => { b.onclick = () => toggle(b.dataset.toggle); });
+/* O que se perde quando a conexão aperta: em jogo e vídeo, um pouco da nitidez; em texto, a fluidez. */
+const sound = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+const share = (width, height, frameRate, contentHint, maxBitrate, degradationPreference) => () => [
+  { resolution: { width, height, frameRate }, contentHint, audio: sound, systemAudio: 'exclude', selfBrowserSurface: 'exclude' },
+  // VP9 manda uma cópia só e comprime melhor; quem não aceita recebe em VP8
+  { videoCodec: 'vp9', simulcast: false, backupCodec: true, screenShareEncoding: { maxBitrate, maxFramerate: frameRate }, degradationPreference },
+];
+const SHARE = {
+  movimento: share(1920, 1080, 30, 'motion', 6_000_000, 'balanced'),
+  texto: share(2560, 1440, 15, 'detail', 5_000_000, 'maintain-resolution'),
+};
+$('shareKind').value = localStorage.getItem('tela') === 'texto' ? 'texto' : 'movimento';
+$('shareKind').onchange = () => localStorage.setItem('tela', $('shareKind').value);
 $('screen').onclick = async () => {
   const me = room.localParticipant;
-  try { await me.setScreenShareEnabled(!me.isScreenShareEnabled); } catch (e) {
+  try { await me.setScreenShareEnabled(!me.isScreenShareEnabled, ...SHARE[$('shareKind').value]()); } catch (e) {
     if (e.name !== 'NotAllowedError') setStatus('Não foi possível compartilhar a tela neste aparelho.');
   }
   render();
@@ -666,10 +759,11 @@ if (roomId) {
   $('home').hidden = false;
   const homeLeo = createLeo($('homeLeo'));
   createFly($('sea'), () => homeLeo);
+  $('whale').onclick = () => { $('whale').classList.remove('blow'); void $('whale').offsetWidth; $('whale').classList.add('blow'); };
   let here = localStorage.getItem('idioma') ?? 'pt-BR';
   const islands = new Map();
   /* O Léo viaja de barco: sai de onde está, contorna as outras ilhas e atraca ao lado da escolhida. */
-  const sea = $('sea'), guide = $('guide'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sea = $('sea'), guide = $('guide');
   const at = { x: 0, y: 0 }; // onde o barco está, em pixels do mapa
   let side = -1, trip = 0, sailing = false, talkTimers = [];
   const box = (code) => { const b = islands.get(code), w = b.offsetWidth, h = b.offsetHeight; return { x: b.offsetLeft, y: b.offsetTop - h * 0.08, w, h }; };
@@ -771,11 +865,13 @@ if (roomId) {
       const tag = document.createElement('span');
       tag.textContent = rotulo; tag.lang = fala;
       b.append(tag);
-      b.style.left = `${MUNDO[fala].x}%`; b.style.top = `${MUNDO[fala].y}%`;
+      const { x, y, celular: [cx, cy] } = MUNDO[fala];
+      for (const [k, v] of Object.entries({ x, y, cx, cy })) b.style.setProperty(`--${k}`, `${v}%`);
       b.onclick = () => travel(fala);
       islands.set(fala, b);
       $('sea').append(b);
     }
+    $('sea').classList.toggle('full', islands.size > 7); // com todas as ilhas, a baleia muda de lugar
     $('goLeo').hidden = !l.assistente;
     choose(islands.has(here) ? here : 'pt-BR');
     side = crowd(pier(here, -1), here) <= crowd(pier(here, 1), here) ? -1 : 1;

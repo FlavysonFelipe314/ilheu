@@ -16,7 +16,7 @@ Chamadas de vídeo e voz no próprio servidor, com um camaleão de IA que fala s
 | **Mapa** | Uma ilha por idioma. O Léo vai de barco até a escolhida, desvia das outras e muda de cor ao chegar. |
 | **Conversa com o Léo** | Voz nos dois sentidos, sem apertar nada a cada frase. Se você fala por cima, ele para e escuta. |
 | **Troca de ilha** | Dá para mudar de idioma no meio da conversa. Ele cumprimenta na língua nova e segue dali. |
-| **Vídeo** | Salas por link, até 10 pessoas, com tela compartilhada, reações e chat. |
+| **Vídeo** | Salas por link, até 10 pessoas, com câmera e tela ao mesmo tempo, tela cheia, reações e chat. |
 | **Voz** | Salas por link, até 50 pessoas. O Léo também pode ser chamado para o grupo. |
 
 Idiomas do Léo: português, inglês, espanhol, italiano, alemão, russo e japonês.
@@ -126,7 +126,7 @@ Para colocar no ar com o Coolify, veja [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ## Limites conhecidos
 
-- A conversa por voz foi testada no Chrome para computador. Firefox e Brave não transcrevem a fala; neles dá para escrever para o Léo no chat.
+- A conversa por voz foi testada no Chrome para computador. No celular, só um programa usa o microfone por vez: enquanto o Léo escuta, os outros da sala não ouvem você. Essa parte foi testada em simulação, ainda não em aparelhos reais. Firefox e Brave não transcrevem a fala; neles dá para escrever para o Léo no chat.
 - Com caixa de som, a primeira palavra de uma interrupção pode se perder. Com fone, marque **Estou de fone de ouvido** nos ajustes.
 - Redes que só liberam a porta 443 podem bloquear as chamadas: falta configurar um servidor TURN.
 - O Léo erra como qualquer modelo de linguagem. Ele serve para praticar, não para corrigir uma prova.

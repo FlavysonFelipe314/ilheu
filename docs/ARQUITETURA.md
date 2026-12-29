@@ -88,3 +88,11 @@ O estado do Léo e os limites ficam na memória de um processo, então hoje roda
 2. Eventos para fatos com várias consequências, gravados junto com o dado (transactional outbox).
 3. Léo e processamento de arquivos em serviços próprios.
 4. Redis para dividir estado entre cópias, e servidores de mídia em mais regiões.
+
+## Vídeo e microfone
+
+- **Tela em VP9, uma cópia só.** Comprime melhor e cabe em internet mais fraca. Navegadores sem VP9 recebem VP8.
+- **Câmera em três tamanhos.** Cada pessoa baixa o que cabe no quadro que está vendo.
+- **Um elemento de vídeo por faixa.** Trocar câmera por tela no mesmo elemento deixava a imagem preta.
+- **A câmera da prévia segue na chamada.** Fechar e reabrir em seguida às vezes a deixava sem imagem.
+- **Microfone emprestado no celular.** O Android entrega o microfone a um programa por vez. A chamada solta o dela enquanto o Léo escuta e pega de volta no fim.

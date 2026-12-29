@@ -2,6 +2,9 @@
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const canListen = !!Recognition && !globalThis.navigator?.brave; // o Brave bloqueia o serviço
 
+const nav = globalThis.navigator;
+export const phone = /Android|iPhone|iPad|iPod/.test(nav?.userAgent ?? '') || (/Mac/.test(nav?.platform ?? '') && nav.maxTouchPoints > 1);
+
 const clean = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // comparado depois de clean(), que tira acentos (й vira и, プ vira フ)
 const STOP = /^(para|pare|parar|para ai|espera|espera ai|chega|stop|wait|hold on|basta|callate|aspetta|fermati|warte|halt|стои|подожди|хватит|待って|ストッフ|停|等一下)$/;
@@ -22,6 +25,14 @@ export function isEcho(heard, spoken) {
   return words.length >= 4 && words.filter((w) => known.has(w)).length / words.length >= 0.75;
 }
 
+/* No celular, o serviço às vezes repete a frase inteira a cada palavra nova: fica só a versão mais completa. */
+export function mergeDraft(texts) {
+  return texts.map((t) => t.trim()).filter(Boolean).reduce((all, t) => {
+    const a = clean(all), b = clean(t);
+    return !a || b.startsWith(a) ? t : a.endsWith(b) ? all : `${all} ${t}`;
+  }, '');
+}
+
 /* Junta os trechos finais e, se houver, até duas leituras alternativas do turno inteiro. */
 export function joinTurn(parts) {
   const read = (n) => parts.map((p) => p.options[n] ?? p.options[0]).join(' ').replace(/\s+/g, ' ').trim();
@@ -40,10 +51,11 @@ const FATAL = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-
 
 /**
  * getTrack: faixa do microfone já sem eco e ruído. getSpoken: texto que o assistente está falando ('' se calado).
- * onInterim(texto), onVoice() ao confirmar fala da pessoa, onTurn({texto, alternativas, confianca}), onStop(erro|null).
+ * onInterim(texto), onVoice() ao confirmar fala da pessoa, onTurn({texto, alternativas, confianca}), onStop(erro|null),
+ * onQuiet() depois de três tentativas sem ouvir nada. simple: uma frase por vez, como o celular exige.
  */
-export function createListener({ getTrack, getSpoken, lang, once = false, onInterim, onVoice, onTurn, onStop }) {
-  let rec = null, track = null, active = true, paused = false, timer, restart, failures = 0, seen = 0;
+export function createListener({ getTrack, getSpoken, lang, once = false, onInterim, onVoice, onTurn, onStop, onQuiet, simple = phone }) {
+  let rec = null, track = null, active = true, paused = false, timer, restart, failures = 0, seen = 0, empty = 0;
   let parts = [], interim = '';
 
   const heardNow = () => [...parts.map((p) => p.options[0]), interim].join(' ').replace(/\s+/g, ' ').trim();
@@ -68,13 +80,20 @@ export function createListener({ getTrack, getSpoken, lang, once = false, onInte
     const mine = rec = new Recognition();
     seen = 0;
     mine.lang = lang;
-    mine.continuous = mine.interimResults = true;
+    mine.continuous = !simple;
+    mine.interimResults = true;
     mine.maxAlternatives = 3;
     mine.onresult = (e) => {
       if (rec !== mine) return;
       failures = 0;
       const spoken = getSpoken();
       const results = [...e.results];
+      if (simple) {
+        const draft = mergeDraft(results.map((r) => r[0].transcript));
+        interim = draft && !(spoken && isEcho(draft, spoken)) ? draft : '';
+        if (interim) { empty = 0; onVoice(); onInterim(heardNow()); }
+        return schedule();
+      }
       while (seen < results.length && results[seen].isFinal) {
         const options = [...results[seen]].map((r) => r.transcript.trim());
         if (options[0] && !(spoken && isEcho(options[0], spoken))) parts.push({ options, confidence: results[seen][0].confidence });
@@ -91,10 +110,12 @@ export function createListener({ getTrack, getSpoken, lang, once = false, onInte
       if (rec !== mine) return;
       rec = null;
       if (interim) { parts.push({ options: [interim], confidence: 0 }); interim = ''; schedule(); }
-      if (error === 'network') failures++;
-      if (FATAL.includes(error) || failures >= 3) return stop(error);
+      else if (simple && !parts.length && ++empty === 3) onQuiet?.();
+      const busy = simple && error === 'audio-capture'; // o aparelho pode demorar a soltar o microfone
+      if (error === 'network' || busy) failures++;
+      if ((FATAL.includes(error) && !busy) || failures >= 3) return stop(error);
       clearTimeout(restart);
-      if (active && !paused) restart = setTimeout(open, failures ? 1000 : 60);
+      if (active && !paused) restart = setTimeout(open, failures ? 1000 : simple ? 250 : 60);
     };
     track = getTrack();
     try { if (track) mine.start(track); else mine.start(); } catch {
