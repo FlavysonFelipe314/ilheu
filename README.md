@@ -30,22 +30,24 @@ Idiomas do Léo: português, inglês, espanhol, italiano, alemão, russo e japon
 ```mermaid
 flowchart LR
     subgraph N[Navegador]
-      F[Fala] --> T[Transcrição do navegador]
+      E[Entrada na sala]
+      T[Fala transcrita]
       R[Áudio e vídeo]
     end
     subgraph S[Servidor]
-      A[servidor/<br>site e entrada nas salas]
-      K[LiveKit<br>mídia]
-      L[leo/<br>participante da sala]
-      V[Piper<br>voz]
+      A[servidor/]
+      K[LiveKit]
+      L[leo/]
+      V[Piper]
       O[Ollama]
     end
-    N -->|pede para entrar| A -->|passe de 10 min| N
-    R <--> K
-    T -->|texto| K --> L
-    L <-->|pergunta e resposta| O <--> M[Modelo na nuvem]
-    L -->|texto com marcas de idioma| V -->|áudio, frase a frase| L
-    L -->|voz do Léo| K
+    E <-->|passe de 10 min| A
+    R <-->|mídia| K
+    T -->|texto| K
+    K <-->|participante da sala| L
+    L <-->|pergunta e resposta| O
+    L <-->|texto vira voz| V
+    O <--> M[Modelo na nuvem]
 ```
 
 O Léo não é um recurso à parte do site: ele **entra na sala como mais um participante**. Por isso a voz dele chega pelo mesmo caminho da voz das pessoas, e vale tanto a sós quanto em grupo.
