@@ -1,0 +1,60 @@
+# Publicação no Coolify. O passo a passo está em docs/PUBLICAR.md.
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      LIVEKIT_URL: ${URL_MIDIA:?}
+      LIVEKIT_INTERNAL_URL: http://livekit:7880
+      LIVEKIT_API_KEY: ilheu
+      LIVEKIT_API_SECRET: ${SERVICE_PASSWORD_64_LIVEKIT}
+      ATRAS_DE_PROXY: sim
+      MAX_VIDEO: ${MAX_VIDEO:-10}
+      MAX_VOZ: ${MAX_VOZ:-50}
+      OLLAMA_URL: http://ollama:11434
+      ASSISTENTE_MODELO: ${ASSISTENTE_MODELO:-gemma4:cloud}
+      LEO_SALAS: ${LEO_SALAS:-6}
+      LEO_PERGUNTAS_DIA: ${LEO_PERGUNTAS_DIA:-500}
+    expose: ["3010"]
+    depends_on: [livekit, ollama]
+    mem_limit: 1500m
+    cpus: 2
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    # Áudio e vídeo não passam pelo proxy do Coolify: estas duas portas ficam abertas no servidor.
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    expose: ["7880"]
+    # Sem IP_PUBLICO, o endereço do servidor é descoberto ao ligar.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'export NODE_IP="$${IP_PUBLICO:-$$(wget -qO- https://api.ipify.org)}"; test -n "$$NODE_IP" || exit 1; exec /livekit-server'
+    environment:
+      IP_PUBLICO: ${IP_PUBLICO:-}
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        room:
+          auto_create: false
+        keys:
+          ilheu: ${SERVICE_PASSWORD_64_LIVEKIT}
+    mem_limit: 768m
+    cpus: 1.5
+
+  # Ponte para o modelo na nuvem do Ollama. Na primeira vez, rode "ollama signin" no terminal deste contêiner.
+  ollama:
+    image: ollama/ollama:0.40.26
+    volumes: ["ollama:/root/.ollama"] # guarda o login entre publicações
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1
+
+volumes:
+  ollama:

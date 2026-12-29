@@ -1,0 +1,19 @@
+{
+  "name": "ilheu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node servidor/index.js",
+    "midia": "docker compose -f compose.dev.yaml up -d",
+    "dev": "node --env-file=.env.dev servidor/index.js",
+    "test": "node --test \"testes/*.test.js\""
+  },
+  "dependencies": {
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
+    "@livekit/rtc-node": "^1.2.4"
+  },
+  "description": "Plataforma de imersão em idiomas: ilhas, conversa por voz com IA e chamadas em grupo",
+  "license": "UNLICENSED"
+}

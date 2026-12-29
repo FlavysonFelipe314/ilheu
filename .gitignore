@@ -1,0 +1,8 @@
+node_modules/
+.claude/
+.env*
+!.env.exemplo
+vozes/
+amostras/
+telemetria/
+__pycache__/
