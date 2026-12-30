@@ -446,7 +446,7 @@ const NO_SPEECH = 'Este navegador não conseguiu transcrever a sua voz. Abra a s
 const IDLE = { estado: 'aguardando', texto: '', desde: 0 };
 let bot = { ...IDLE };
 let listener = null, mode = null; // null, 'conversa' ou 'pergunta'
-let myMeter = null, myTrack = null, botMeter = null, voiceAt = 0, loud = 0, floor = 0.02, ducked = 0, guard = 1;
+let myMeter = null, myTrack = null, botMeter = null, voiceAt = 0, floor = 0.02, hushed = false, guard = 1;
 
 const micTrack = () => room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack;
 const publish = (topic, text) => room.localParticipant.publishData(new TextEncoder().encode(text), { reliable: true, topic });
@@ -454,10 +454,11 @@ const publish = (topic, text) => room.localParticipant.publishData(new TextEncod
 /* O que o assistente diz agora ou acabou de dizer, para não confundir o eco com a sua voz. */
 const spokenNow = () => (bot.estado === 'falando' || Date.now() - bot.desde < 1200 ? bot.texto : '');
 
-function duck(on) {
-  if (!!ducked === on) return;
-  ducked = on ? Date.now() : 0;
-  room?.remoteParticipants.get('assistente')?.setVolume(on ? 0.05 : 1);
+/* O volume só muda ao interromper. Baixar a cada som do microfone fazia a voz dele sumir e voltar com qualquer barulho. */
+function silence(on) {
+  if (hushed === on) return;
+  hushed = on;
+  room?.remoteParticipants.get('assistente')?.setVolume(on ? 0 : 1);
 }
 
 function botState({ estado, texto }) {
@@ -465,7 +466,7 @@ function botState({ estado, texto }) {
   if (estado === 'pensando') $('said').textContent = '';
   if (estado === 'falando') { $('said').textContent = texto; $('line').dataset.show = 'said'; }
   bot = { estado, texto: estado === 'falando' ? texto : bot.texto, desde: Date.now() };
-  if (estado !== 'falando') duck(false);
+  silence(false);
   render();
 }
 
@@ -473,8 +474,8 @@ function interrupt() {
   if (bot.estado === 'aguardando') return;
   bot = { ...bot, estado: 'aguardando', desde: Date.now() };
   lango.hop(); // leva um susto
-  duck(true); // silencia já; o servidor corta em seguida
-  setTimeout(() => duck(false), 500);
+  silence(true); // cala já; o servidor corta em seguida
+  setTimeout(() => silence(false), 1500); // caso ele não confirme
   publish('assistente-parar', '{}').catch(() => {});
   render();
 }
@@ -545,7 +546,7 @@ async function listen(kind) {
   if (kind === 'pergunta') interrupt();
   const mine = listener = (useEars() ? createRecorder : createListener)({
     getTrack: borrow() ? () => null : micTrack, getSpoken: spokenNow, lang: $('lang').value, once: kind === 'pergunta' || borrow(),
-    isSpeaking: () => bot.estado === 'falando', transcribe,
+    isSpeaking: () => bot.estado !== 'aguardando', transcribe, // pensando também: um barulho não cancela a resposta
     onInterim(text) { $('line').dataset.show = 'heard'; $('heard').textContent = text; $('heard').className = 'draft'; },
     onVoice() { quiet = false; interrupt(); },
     onQuiet() { quiet = true; if (room) render(); },
@@ -566,7 +567,7 @@ async function listen(kind) {
         lent = false;
         if (giveBack && !hush) room?.localParticipant.setMicrophoneEnabled(true).catch((e) => setStatus(mediaMessage(e))).then(() => room && render());
       }
-      duck(false);
+      silence(false);
       if (error) setStatus({
         'no-speech': 'Não ouvi nada. Toque em “Falar” e tente de novo.',
         'not-allowed': phone ? 'Toque em “Falar” para o Lango ouvir você. Se não funcionar, libere o microfone nas permissões do site.' : 'Libere o microfone no cadeado da barra de endereço para falar com o Lango.',
@@ -579,7 +580,7 @@ async function listen(kind) {
   render();
 }
 
-/* 20 vezes por segundo: mede as vozes, dá voz ao Lango e baixa o volume dele assim que você começa a falar. */
+/* 20 vezes por segundo: mede as vozes, dá voz ao Lango e o cala quando você fala por cima. */
 let myLevel = 0, botLevel = 0, firm = 0;
 setInterval(() => {
   micHint();
@@ -592,16 +593,10 @@ setInterval(() => {
   }
   myLevel = myMeter?.level() ?? 0;
   botLevel = bot.estado === 'falando' ? Math.min(1, (botMeter?.calculateVolume() ?? 0) * 2) : 0;
-  // com os dois falando, o cancelador de eco abafa a sua voz: o limiar cai para baixar o assistente logo
-  const over = mode === 'conversa' && bot.estado === 'falando' && !ducked;
-  const voice = myLevel > (over ? Math.max(0.02, floor * 2.5) * guard : Math.max(0.06, floor * 3));
-  if (voice) voiceAt = Date.now(); else floor += (myLevel - floor) * 0.05;
-  loud = voice ? loud + 1 : 0;
+  if (myLevel > Math.max(0.06, floor * 3)) voiceAt = Date.now(); else floor += (myLevel - floor) * 0.05;
   if (mode === 'conversa' && bot.estado === 'falando') {
-    if (loud >= 2) duck(true);
     firm = myLevel > Math.max(0.12, floor * 5) * guard ? firm + 1 : Math.max(0, firm - 2);
     if (firm >= 8) { firm = 0; guard = Math.min(5, guard * 1.25); interrupt(); } // 0,4 s de voz firme: cala de vez, sem esperar o texto
-    if (ducked && Date.now() - ducked > 1300) { duck(false); loud = 0; guard = Math.min(5, guard * 1.6); } // era ruído ou eco: fica menos sensível
   }
   if (bot.estado === 'falando') lango.voice(botLevel * 1.7);
 }, 50);
