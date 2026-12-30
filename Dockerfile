@@ -1,19 +1,19 @@
 # Vozes do Piper: 440 MB que só são baixados de novo quando a lista muda.
 FROM debian:bookworm-slim AS vozes
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
-COPY langu/baixar-vozes.sh langu/vozes.sha256 /langu/
-RUN sh /langu/baixar-vozes.sh /vozes
+COPY lango/baixar-vozes.sh lango/vozes.sha256 /lango/
+RUN sh /lango/baixar-vozes.sh /vozes
 
 FROM node:22-bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3-venv ca-certificates
-COPY langu/requirements.txt ./langu/
-RUN python3 -m venv /opt/voz && /opt/voz/bin/pip install --no-cache-dir -r langu/requirements.txt
+COPY lango/requirements.txt ./lango/
+RUN python3 -m venv /opt/voz && /opt/voz/bin/pip install --no-cache-dir -r lango/requirements.txt
 COPY --from=vozes /vozes ./vozes
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY servidor ./servidor
-COPY langu ./langu
+COPY lango ./lango
 COPY public ./public
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3010 \
     VOZ_FIOS=2 \

@@ -9,7 +9,7 @@ registerHooks({ resolve: (s, c, next) => next(s === '/fala.js' ? new URL('../pub
 const { createDetector, wav } = await import('../public/escuta.js');
 const passa = (d, volume, ms, alto) => { const r = []; for (let t = 0; t < ms; t += 32) { const e = d.push(volume, 32, alto); if (e) r.push(e); } return r; };
 
-test('ouvido: separa fala, estalo e eco do Langu', () => {
+test('ouvido: separa fala, estalo e eco do Lango', () => {
   const d = createDetector();
   assert.deepEqual(passa(d, 0.004, 1000), []);
   assert.deepEqual(passa(d, 0.08, 900), ['inicio', 'voz']);
@@ -25,7 +25,7 @@ test('ouvido: separa fala, estalo e eco do Langu', () => {
   assert.equal(v.getInt16(46, true), 32767);
 });
 
-test('ouvido: só transcreve para quem está na sala com o Langu', async (t) => {
+test('ouvido: só transcreve para quem está na sala com o Lango', async (t) => {
   const pedidos = [];
   let resposta = { text: 'x', segments: [{ text: ' Oi, tudo bem?', no_speech_prob: 0.1 }, { text: ' lixo', no_speech_prob: 0.9 }] };
   const falso = http.createServer(async (req, res) => { let b = ''; for await (const c of req) b += c.toString('latin1'); pedidos.push({ url: req.url, auth: req.headers.authorization, b }); res.end(JSON.stringify(resposta)); });
@@ -39,7 +39,7 @@ test('ouvido: só transcreve para quem está na sala com o Langu', async (t) => 
   const { token } = await (await fetch(`${base}/api/entrar`, { method: 'POST', headers: { origin: base }, body: JSON.stringify({ type: 'voz', room: 'abcd-1234', name: 'Ana' }) })).json();
   const ouvir = (passe, lingua = 'pt-BR') => fetch(`${base}/api/ouvir?lingua=${lingua}`, { method: 'POST', headers: { authorization: `Bearer ${passe}` }, body: Buffer.from('RIFF') });
   assert.equal((await ouvir('falso')).status, 403);
-  assert.equal((await ouvir(token)).status, 403); // o Langu ainda não chegou
+  assert.equal((await ouvir(token)).status, 403); // o Lango ainda não chegou
   dentro = true;
   assert.equal((await ouvir(token, 'xx')).status, 400);
   assert.deepEqual(await (await ouvir(token)).json(), { texto: 'Oi, tudo bem?' });

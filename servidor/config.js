@@ -20,9 +20,9 @@ export function readConfig(env = process.env) {
       ollama: env.OLLAMA_URL || (env.OLLAMA_API_KEY ? 'https://ollama.com' : 'http://localhost:11434'),
       chave: env.OLLAMA_API_KEY,
       registra: env.REGISTRAR_CONVERSAS === 'sim',
-      salas: limit('LANGU_SALAS', 6, 1),
-      perguntasDia: limit('LANGU_PERGUNTAS_DIA', 500, 1),
-      perguntasMinuto: limit('LANGU_PERGUNTAS_MINUTO', 15, 1),
+      salas: limit('LANGO_SALAS', 6, 1),
+      perguntasDia: limit('LANGO_PERGUNTAS_DIA', 500, 1),
+      perguntasMinuto: limit('LANGO_PERGUNTAS_MINUTO', 15, 1),
     } : null,
     ouvido: env.OUVIDO_CHAVE ? {
       chave: env.OUVIDO_CHAVE,

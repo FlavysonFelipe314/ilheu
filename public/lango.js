@@ -1,4 +1,4 @@
-// Langu, o calango: um desenho que olha, ouve, pensa e fala. Sem estado de conversa aqui: quem usa manda.
+// Lango, o calango: um desenho que olha, ouve, pensa e fala. Sem estado de conversa aqui: quem usa manda.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SVG = (branch, id) => `<svg viewBox="0 0 400 420" aria-hidden="true">
   <defs><clipPath id="boca${id}"><path data-p="mouthClip"/></clipPath><clipPath id="olho${id}"><circle cx="100" cy="138" r="37.500"/><circle cx="300" cy="138" r="37.500"/></clipPath></defs>
@@ -31,8 +31,8 @@ addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY,
 let count = 0;
 
 /** mood: 'parado', 'ouvindo', 'pensando' ou 'falando'. voice(v): 0 a 1, abre a boca. */
-export function createLangu(box, { branch = false } = {}) {
-  box.classList.add('langu');
+export function createLango(box, { branch = false } = {}) {
+  box.classList.add('lango');
   box.innerHTML = SVG(branch, ++count);
   const svg = box.firstElementChild;
   const p = Object.fromEntries([...svg.querySelectorAll('[data-p]')].map((el) => [el.dataset.p, el]));
@@ -100,11 +100,11 @@ export function createLangu(box, { branch = false } = {}) {
   }
   requestAnimationFrame(frame);
 
-  const langu = {
+  const lango = {
     get mood() { return mood; },
     set mood(m) { if (m === mood) return; if (m === 'ouvindo') wink = 1; mood = m; look.next = 0; if (m !== 'falando') target = 0; },
     voice(v) { target = Math.min(1, v); },
-    color(theme) { for (const [k, v] of Object.entries(theme)) box.style.setProperty(`--langu-${k}`, v); },
+    color(theme) { for (const [k, v] of Object.entries(theme)) box.style.setProperty(`--lango-${k}`, v); },
     hop() { hop = 1; joy = Math.max(joy, 0.8); },
     /* Joga a língua até um ponto da tela. */
     lick(x, y, hit) {
@@ -112,12 +112,12 @@ export function createLangu(box, { branch = false } = {}) {
       if (!tongue) tongue = { t: 0, x: (x - r.left) * k - 200, y: (y - r.top) * k - 226, hit };
     },
   };
-  box.addEventListener('click', () => { const r = svg.getBoundingClientRect(); langu.lick(r.left + r.width * (0.5 + (Math.random() - 0.5) * 1.1), r.top - r.height * 0.05); });
-  return langu;
+  box.addEventListener('click', () => { const r = svg.getBoundingClientRect(); lango.lick(r.left + r.width * (0.5 + (Math.random() - 0.5) * 1.1), r.top - r.height * 0.05); });
+  return lango;
 }
 
-/* A mosca do cenário: clicar nela faz o Langu caçar. */
-export function createFly(area, getLangu) {
+/* A mosca do cenário: clicar nela faz o Lango caçar. */
+export function createFly(area, getLango) {
   if (calm) return;
   const fly = Object.assign(document.createElement('button'), { className: 'fly', type: 'button', tabIndex: -1 });
   fly.setAttribute('aria-hidden', 'true');
@@ -133,6 +133,6 @@ export function createFly(area, getLangu) {
   fly.onclick = (e) => {
     e.stopPropagation();
     const r = fly.getBoundingClientRect();
-    getLangu().lick(r.left + r.width / 2, r.top + r.height / 2, () => { fly.hidden = true; setTimeout(() => { fly.hidden = false; }, 3500); });
+    getLango().lick(r.left + r.width / 2, r.top + r.height / 2, () => { fly.hidden = true; setTimeout(() => { fly.hidden = false; }, 3500); });
   };
 }

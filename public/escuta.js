@@ -1,7 +1,7 @@
 // Escuta pelo microfone da própria chamada, que já vem sem eco. O servidor transforma cada fala em texto.
 import { isEcho } from '/fala.js';
 
-/* Decide quando a pessoa começou e terminou de falar, só pelo volume. alto: o Langu está falando, então o eco dele não pode contar. */
+/* Decide quando a pessoa começou e terminou de falar, só pelo volume. alto: o Lango está falando, então o eco dele não pode contar. */
 export function createDetector({ silencio = 750, maximo = 25000 } = {}) {
   let piso = 0.006, falando = false, firme = 0, quieto = 0, total = 0, voz = 0, avisou = false;
   return {
@@ -36,7 +36,7 @@ export function wav(blocos, taxa) {
   return v.buffer;
 }
 
-/* Mesma forma de createListener. transcribe(wav, idioma) devolve o texto; isSpeaking() diz se o Langu está falando. */
+/* Mesma forma de createListener. transcribe(wav, idioma) devolve o texto; isSpeaking() diz se o Lango está falando. */
 export function createRecorder({ getTrack, getSpoken, isSpeaking, lang, once = false, transcribe, onInterim, onVoice, onTurn, onStop }) {
   let active = true, paused = false, track = null, ctx = null, opening = 0, sending = Promise.resolve();
 

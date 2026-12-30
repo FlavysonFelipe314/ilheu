@@ -1,4 +1,4 @@
-// O site: páginas, entrada nas salas e chamada do Langu.
+// O site: páginas, entrada nas salas e chamada do Lango.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ const FILES = {
   '/fala.js': ['public/fala.js', 'text/javascript'],
   '/escuta.js': ['public/escuta.js', 'text/javascript'],
   '/captura.js': ['public/captura.js', 'text/javascript'],
-  '/langu.js': ['public/langu.js', 'text/javascript'],
+  '/lango.js': ['public/lango.js', 'text/javascript'],
   '/mundo.js': ['public/mundo.js', 'text/javascript'],
   '/style.css': ['public/style.css', 'text/css'],
   '/onda.svg': ['public/onda.svg', 'image/svg+xml'],
@@ -69,19 +69,19 @@ export function createServer(config, rooms = new RoomServiceClient(config.intern
       if (action === 'chamar') await assistant.call(room); else await assistant.dismiss(room);
       reply(200, { ok: true });
     } catch (e) {
-      if (e.lotado) return reply(429, { error: 'O Langu está conversando com muita gente agora. Tente daqui a pouco.' });
+      if (e.lotado) return reply(429, { error: 'O Lango está conversando com muita gente agora. Tente daqui a pouco.' });
       console.error('Assistente:', e.message);
-      reply(502, { error: 'O Langu não conseguiu entrar. A sala pode estar cheia.' });
+      reply(502, { error: 'O Lango não conseguiu entrar. A sala pode estar cheia.' });
     }
   }
 
-  // Uma fala de quem está na sala com o Langu vira texto. O áudio não é guardado.
+  // Uma fala de quem está na sala com o Lango vira texto. O áudio não é guardado.
   async function hear(req, res) {
     const reply = replyTo(res);
     if (!ouvir) return reply(404, { error: 'A transcrição não está ativada.' });
     let room;
     try { room = (await verifier.verify(req.headers.authorization?.replace('Bearer ', ''), '12h')).video.room; } catch { /* sem passe */ }
-    if (!room || !assistant.presente(room)) return reply(403, { error: 'Chame o Langu para a sala antes de falar com ele.' });
+    if (!room || !assistant.presente(room)) return reply(403, { error: 'Chame o Lango para a sala antes de falar com ele.' });
     const lingua = new URL(req.url, 'http://x').searchParams.get('lingua')?.slice(0, 2);
     if (!assistant.idiomas.some((i) => i.fala.startsWith(`${lingua}-`))) return reply(400, { error: 'Idioma desconhecido.' });
     if (!falasMinuto(room) || !falasDia()) return reply(429, { error: 'Muitas falas seguidas. Espere um pouco e tente de novo.' });
@@ -147,7 +147,7 @@ export function createServer(config, rooms = new RoomServiceClient(config.intern
     if (path === '/api/limites') {
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ...config.limits, assistente: !!assistant, registra: !!config.assistente?.registra, ouvido: ouvir ? config.ouvido.nome : null, idiomas: assistant?.idiomas ?? [] }));
     }
-    const isPage = path === '/' || path === '/langu' || path === '/leo' || path.startsWith('/sala/') || path.startsWith('/voz/');
+    const isPage = path === '/' || ['/lango', '/langu', '/leo'].includes(path) || path.startsWith('/sala/') || path.startsWith('/voz/');
     const file = isPage ? ['public/index.html', 'text/html'] : FILES[path];
     if (!file) return res.writeHead(404).end('Não encontrado');
     try {

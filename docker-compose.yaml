@@ -17,8 +17,8 @@ services:
       OUVIDO_CHAVE: ${OUVIDO_CHAVE:-}
       OUVIDO_FALAS_DIA: ${OUVIDO_FALAS_DIA:-1500}
       OUVIDO_FALAS_MINUTO: ${OUVIDO_FALAS_MINUTO:-25}
-      LANGU_SALAS: ${LANGU_SALAS:-6}
-      LANGU_PERGUNTAS_DIA: ${LANGU_PERGUNTAS_DIA:-500}
+      LANGO_SALAS: ${LANGO_SALAS:-6}
+      LANGO_PERGUNTAS_DIA: ${LANGO_PERGUNTAS_DIA:-500}
     expose: ["3010"]
     depends_on: [livekit, ollama]
     mem_limit: 1500m

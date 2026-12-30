@@ -1,4 +1,4 @@
-// A voz do Langu: um único processo gera o áudio, um pedido por vez.
+// A voz do Lango: um único processo gera o áudio, um pedido por vez.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -14,11 +14,10 @@ export function cutReply(reply, fraction) {
   return `${cut}…${last && !last[1] ? `</${last[2]}>` : ''}`;
 }
 
-/* O modelo às vezes copia o formato das mensagens e começa com “Ana:”, ou leva o “visse” do português para outro idioma. */
+/* O modelo às vezes copia o formato das mensagens e começa com “Ana:”. */
 export function limpar(reply, nome) {
   const n = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return reply.replace(new RegExp(`^(\\s*(?:<[a-z]{2}>)?)\\s*(?:${n}|Langu)\\s*:\\s*`, 'i'), '$1')
-    .replace(/<([a-z]{2})>.*?<\/\1>/gis, (trecho) => trecho.replace(/,\s*(?:visse|oxente)\s*([?!.,])/gi, (_, fim) => (fim === ',' ? ',' : '.')).replace(/([>.!?]\s*)oxente[,!]\s*/gi, '$1'));
+  return reply.replace(new RegExp(`^(\\s*(?:<[a-z]{2}>)?)\\s*(?:${n}|Lango)\\s*:\\s*`, 'i'), '$1');
 }
 
 /* onAudio recebe cada frase assim que fica pronta. */

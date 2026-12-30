@@ -1,15 +1,15 @@
 import { Room, RoomEvent, Track, VideoPresets, createAudioAnalyser, createLocalVideoTrack } from '/livekit-client.mjs';
 import { canListen, createListener, isStop, phone } from '/fala.js';
 import { createRecorder } from '/escuta.js';
-import { createFly, createLangu } from '/langu.js';
+import { createFly, createLango } from '/lango.js';
 import { MUNDO, islandSvg } from '/mundo.js';
 
 const $ = (id) => document.getElementById(id);
 const all = (q) => document.querySelectorAll(q);
 const LINK = /\/(sala|voz)\/([a-z0-9-]{6,40})\/?$/;
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('').match(/.{4}/g).join('-');
-if (location.pathname === '/leo') history.replaceState(null, '', '/langu'); // endereço antigo
-const direct = location.pathname === '/langu'; // só a pessoa e o Langu, em uma sala de voz que ninguém mais conhece
+if (['/leo', '/langu'].includes(location.pathname)) history.replaceState(null, '', '/lango'); // endereço antigo
+const direct = location.pathname === '/lango'; // só a pessoa e o Lango, em uma sala de voz que ninguém mais conhece
 const [, path, roomId] = direct ? [, 'voz', newCode()] : location.pathname.match(LINK) ?? [];
 const type = path === 'voz' ? 'voz' : 'video';
 
@@ -18,7 +18,7 @@ let token = null, assistantEnabled = false;
 let room = null, leaving = false, preview = null;
 const want = { mic: false, cam: false };
 /* Com o ouvido do servidor, a fala sai do microfone da chamada. Sem ele, o celular só deixa um programa usar o
-   microfone por vez: enquanto o Langu escuta, a chamada empresta o dela, e cada pergunta começa com um toque. */
+   microfone por vez: enquanto o Lango escuta, a chamada empresta o dela, e cada pergunta começa com um toque. */
 let ears = null;
 const useEars = () => !!ears && (phone || !canListen);
 const borrow = () => phone && !ears;
@@ -88,12 +88,12 @@ function micHint() {
     check.level = check.meter.level();
     check.best = Math.max(check.best, check.level);
   }
-  lobbyLangu.voice(check.level * 2.2); // o Langu imita a sua voz
+  lobbyLango.voice(check.level * 2.2); // o Lango imita a sua voz
   const quiet = Date.now() - check.since > 6000;
   $('micHint').textContent = !check.meter ? 'Microfone desligado.'
     : check.best > 0.12 ? 'Ouvi direitinho! Pode entrar.'
       : check.best > 0.04 && quiet ? 'Sua voz está baixa. Chegue mais perto ou troque o microfone.'
-        : quiet ? 'Não ouço nada. Fale alguma coisa ou troque o microfone acima.' : 'Fale alguma coisa: o Langu imita você.';
+        : quiet ? 'Não ouço nada. Fale alguma coisa ou troque o microfone acima.' : 'Fale alguma coisa: o Lango imita você.';
 }
 
 async function listMics() {
@@ -132,7 +132,7 @@ async function lobbyToggle(kind) {
 
 async function toggle(kind) {
   if (room && kind === 'mic' && lent) { hush = !hush; return render(); }
-  if (room && kind === 'mic' && borrow() && direct) return listen('conversa'); // a sós, o microfone é só do Langu
+  if (room && kind === 'mic' && borrow() && direct) return listen('conversa'); // a sós, o microfone é só do Lango
   const buttons = all(`[data-toggle=${kind}]`);
   buttons.forEach((b) => { b.disabled = true; });
   try {
@@ -155,7 +155,7 @@ const setStatus = (text) => { clearTimeout(noticeTimer); $('status').textContent
 /* Aviso passageiro: some sozinho e volta a mostrar quem está na sala. */
 const notice = (text) => { setStatus(text); noticeTimer = setTimeout(() => room && countStatus(), 6000); };
 function countStatus() {
-  if (direct) return setStatus('Só você e o Langu');
+  if (direct) return setStatus('Só você e o Lango');
   const n = [...room.remoteParticipants.keys()].filter((id) => id !== 'assistente').length + 1;
   setStatus(n === 1 ? 'Só você está aqui. Envie o link para alguém entrar.' : `${n} pessoas na sala`);
 }
@@ -279,10 +279,10 @@ function render() {
   const helper = room.remoteParticipants.has('assistente');
   $('assistant').hidden = !assistantEnabled;
   $('assistant').setAttribute('aria-pressed', helper);
-  label($('assistant'), helper ? 'Dispensar o Langu' : 'Chamar o Langu');
+  label($('assistant'), helper ? 'Dispensar o Lango' : 'Chamar o Lango');
   if (!helper && listener) listener.stop();
   if (!helper) bot = { ...IDLE };
-  listener?.sync(!micOn() || (borrow() && !headset && bot.estado === 'falando')); // sem fone, o celular ouviria o próprio Langu
+  listener?.sync(!micOn() || (borrow() && !headset && bot.estado === 'falando')); // sem fone, o celular ouviria o próprio Lango
   const people = [me, ...room.remoteParticipants.values()].filter((p) => p.identity !== 'assistente');
   paintLine(helper);
   const present = new Set(people.map((p) => p.identity));
@@ -358,7 +358,7 @@ function react(identity, emoji) {
     setTimeout(() => bit.remove(), calm.matches ? 1500 : 2100 + i * 130); // não depende do fim da animação
     tile.append(bit);
   }
-  langu.hop();
+  lango.hop();
 }
 
 /* ---------- sala ---------- */
@@ -442,7 +442,7 @@ async function join(name) {
 }
 
 /* ---------- assistente ---------- */
-const NO_SPEECH = 'Este navegador não conseguiu transcrever a sua voz. Abra a sala no Chrome ou escreva no chat começando com “Langu”.';
+const NO_SPEECH = 'Este navegador não conseguiu transcrever a sua voz. Abra a sala no Chrome ou escreva no chat começando com “Lango”.';
 const IDLE = { estado: 'aguardando', texto: '', desde: 0 };
 let bot = { ...IDLE };
 let listener = null, mode = null; // null, 'conversa' ou 'pergunta'
@@ -472,7 +472,7 @@ function botState({ estado, texto }) {
 function interrupt() {
   if (bot.estado === 'aguardando') return;
   bot = { ...bot, estado: 'aguardando', desde: Date.now() };
-  langu.hop(); // leva um susto
+  lango.hop(); // leva um susto
   duck(true); // silencia já; o servidor corta em seguida
   setTimeout(() => duck(false), 500);
   publish('assistente-parar', '{}').catch(() => {});
@@ -494,8 +494,8 @@ function paintLine(helper) {
       : bot.estado === 'falando' ? (mode !== 'conversa' ? 'Falando' : borrow() ? 'Falando. Toque em “Falar” para cortar.' : 'Falando. É só falar por cima para interromper.')
         : mode && quiet ? 'Não ouvi nada. Fale mais perto ou escreva no chat.'
           : mode ? (lent && !direct ? 'Ouvindo você. Os outros não ouvem enquanto isso.' : 'Ouvindo você. Pode falar.')
-            : borrow() ? 'Toque em “Falar” e pergunte.' : 'Langu';
-  langu.mood = bot.estado === 'pensando' ? 'pensando' : bot.estado === 'falando' ? 'falando' : mode && !muted ? 'ouvindo' : 'parado';
+            : borrow() ? 'Toque em “Falar” e pergunte.' : 'Lango';
+  lango.mood = bot.estado === 'pensando' ? 'pensando' : bot.estado === 'falando' ? 'falando' : mode && !muted ? 'ouvindo' : 'parado';
 }
 
 async function sendChat(text) {
@@ -506,7 +506,7 @@ async function sendChat(text) {
 async function ask(texto, extra = { origem: 'chat' }) {
   await publish('assistente', JSON.stringify({ texto, ...extra }));
   clearTimeout(ackTimer);
-  ackTimer = setTimeout(() => notice('O Langu ainda não confirmou. Ele pode estar terminando outra resposta.'), 8000);
+  ackTimer = setTimeout(() => notice('O Lango ainda não confirmou. Ele pode estar terminando outra resposta.'), 8000);
 }
 
 async function transcribe(audio, lang) {
@@ -563,17 +563,17 @@ async function listen(kind) {
       duck(false);
       if (error) setStatus({
         'no-speech': 'Não ouvi nada. Toque em “Falar” e tente de novo.',
-        'not-allowed': phone ? 'Toque em “Falar” para o Langu ouvir você. Se não funcionar, libere o microfone nas permissões do site.' : 'Libere o microfone no cadeado da barra de endereço para falar com o Langu.',
+        'not-allowed': phone ? 'Toque em “Falar” para o Lango ouvir você. Se não funcionar, libere o microfone nas permissões do site.' : 'Libere o microfone no cadeado da barra de endereço para falar com o Lango.',
         'audio-capture': 'O navegador não encontrou o microfone.',
         network: NO_SPEECH, 'service-not-allowed': NO_SPEECH,
-      }[error] ?? `A transcrição falhou (${error}). Escreva no chat começando com “Langu”.`);
+      }[error] ?? `A transcrição falhou (${error}). Escreva no chat começando com “Lango”.`);
       if (room) render();
     },
   });
   render();
 }
 
-/* 20 vezes por segundo: mede as vozes, dá voz ao Langu e baixa o volume dele assim que você começa a falar. */
+/* 20 vezes por segundo: mede as vozes, dá voz ao Lango e baixa o volume dele assim que você começa a falar. */
 let myLevel = 0, botLevel = 0, firm = 0;
 setInterval(() => {
   micHint();
@@ -597,16 +597,16 @@ setInterval(() => {
     if (firm >= 8) { firm = 0; guard = Math.min(5, guard * 1.25); interrupt(); } // 0,4 s de voz firme: cala de vez, sem esperar o texto
     if (ducked && Date.now() - ducked > 1300) { duck(false); loud = 0; guard = Math.min(5, guard * 1.6); } // era ruído ou eco: fica menos sensível
   }
-  if (bot.estado === 'falando') langu.voice(botLevel * 1.7);
+  if (bot.estado === 'falando') lango.voice(botLevel * 1.7);
 }, 50);
 
-const langu = createLangu($('lineLangu'), { branch: direct });
-const lobbyLangu = createLangu($('lobbyLangu'), { branch: direct });
+const lango = createLango($('lineLango'), { branch: direct });
+const lobbyLango = createLango($('lobbyLango'), { branch: direct });
 
-/* O Langu veste a cor do idioma, e o cenário vira a ilha dele. */
+/* O Lango veste a cor do idioma, e o cenário vira a ilha dele. */
 function dress() {
   const place = MUNDO[$('lang').value] ?? MUNDO['pt-BR'];
-  for (const l of [langu, lobbyLangu]) l.color(place.cor);
+  for (const l of [lango, lobbyLango]) l.color(place.cor);
   if (!direct) return;
   if (!$('scene').firstChild) $('scene').innerHTML = `<i class="sun"></i><i class="cloud"></i><i class="cloud"></i><i class="waves"></i><span id="air">${'<i></i>'.repeat(18)}</span>`;
   $('line').dataset.ar = place.ar;
@@ -632,7 +632,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) { $('
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && room && !document.querySelector('dialog[open]')) interrupt(); });
 let moved;
 $('lang').onchange = () => {
-  dress(); langu.hop(); localStorage.setItem('idioma', $('lang').value); listener?.setLang($('lang').value);
+  dress(); lango.hop(); localStorage.setItem('idioma', $('lang').value); listener?.setLang($('lang').value);
   if (!direct || !room?.remoteParticipants.has('assistente')) return;
   interrupt(); // na conversa direta, ele se cala e cumprimenta na língua da ilha nova
   clearTimeout(moved);
@@ -667,7 +667,7 @@ async function callAssistant(action) {
     const res = await fetch('/api/assistente', { method: 'POST', body: JSON.stringify({ token, action }) });
     if (!res.ok) setStatus((await res.json()).error);
     else if (action === 'chamar' && !direct) { $('said').textContent = 'Cheguei! Toque no botão amarelo e fale comigo.'; $('line').dataset.show = 'said'; }
-  } catch { setStatus('Não foi possível chamar o Langu.'); }
+  } catch { setStatus('Não foi possível chamar o Lango.'); }
   $('assistant').disabled = false;
 }
 $('assistant').onclick = () => {
@@ -686,9 +686,9 @@ $('linkForm').onsubmit = (e) => {
   if (m) location.href = `/${m[1]}/${m[2]}`;
   else $('linkError').textContent = 'Cole o link completo que você recebeu.';
 };
-/* Conversa direta: o Langu entra, cumprimenta no idioma da ilha e a escuta já fica aberta. */
-async function meetLangu() {
-  setStatus('O Langu está chegando…');
+/* Conversa direta: o Lango entra, cumprimenta no idioma da ilha e a escuta já fica aberta. */
+async function meetLango() {
+  setStatus('O Lango está chegando…');
   await callAssistant('chamar');
   for (let i = 0; i < 50 && !room?.remoteParticipants.has('assistente'); i++) await new Promise((r) => setTimeout(r, 100));
   if (!room?.remoteParticipants.has('assistente')) return;
@@ -704,7 +704,7 @@ $('joinForm').onsubmit = async (e) => {
   localStorage.setItem('nome', name);
   $('joinError').textContent = '';
   $('join').disabled = true;
-  try { await join(name); if (direct) await meetLangu(); } catch (err) {
+  try { await join(name); if (direct) await meetLango(); } catch (err) {
     console.error(err);
     $('joinError').textContent = err.friendly ? err.message : 'Não foi possível conectar à sala. Tente de novo.';
   }
@@ -760,7 +760,7 @@ $('chatForm').onsubmit = async (e) => {
   try {
     await sendChat(text);
     $('chatText').value = '';
-    const question = text.match(/^@?(?:assistente|assistant|langu|l[ée]o)(?![\p{L}])[\s,:]*(.+)/isu)?.[1] ?? (direct ? text : null);
+    const question = text.match(/^@?(?:assistente|assistant|lango|langu|l[ée]o)(?![\p{L}])[\s,:]*(.+)/isu)?.[1] ?? (direct ? text : null);
     if (question && room.remoteParticipants.has('assistente')) await ask(question);
   } catch { setStatus('A mensagem não foi enviada. Tente de novo.'); }
 };
@@ -779,12 +779,12 @@ limits.then((l) => {
 }).catch(() => {});
 if (roomId) {
   listMics().catch(() => {});
-  if (direct) { document.body.classList.add('direct'); createFly($('line'), () => langu); }
+  if (direct) { document.body.classList.add('direct'); createFly($('line'), () => lango); }
   if (type === 'voz') {
     document.body.classList.add('voice');
     all('[data-video-only]').forEach((el) => { el.hidden = true; });
   } else if (!navigator.mediaDevices?.getDisplayMedia) $('screen').hidden = true;
-  $('lobbyTitle').textContent = direct ? 'Conversar com o Langu' : type === 'voz' ? 'Sala de voz' : 'Sala de vídeo';
+  $('lobbyTitle').textContent = direct ? 'Conversar com o Lango' : type === 'voz' ? 'Sala de voz' : 'Sala de vídeo';
   $('lobby').hidden = false;
   $('name').value = localStorage.getItem('nome') ?? '';
   (async () => {
@@ -793,12 +793,12 @@ if (roomId) {
   })();
 } else {
   $('home').hidden = false;
-  const homeLangu = createLangu($('homeLangu'));
-  createFly($('sea'), () => homeLangu);
+  const homeLango = createLango($('homeLango'));
+  createFly($('sea'), () => homeLango);
   $('whale').onclick = () => { $('whale').classList.remove('blow'); void $('whale').offsetWidth; $('whale').classList.add('blow'); };
   let here = localStorage.getItem('idioma') ?? 'pt-BR';
   const islands = new Map();
-  /* O Langu viaja de barco: sai de onde está, contorna as outras ilhas e atraca ao lado da escolhida. */
+  /* O Lango viaja de barco: sai de onde está, contorna as outras ilhas e atraca ao lado da escolhida. */
   const sea = $('sea'), guide = $('guide');
   const at = { x: 0, y: 0 }; // onde o barco está, em pixels do mapa
   let side = -1, trip = 0, sailing = false, talkTimers = [];
@@ -846,14 +846,14 @@ if (roomId) {
     const half = bubble.offsetWidth / 2 + 10; // o balão não sai da tela
     bubble.style.setProperty('--shift', `${Math.max(half, Math.min(sea.clientWidth - half, at.x)) - at.x}px`);
     talkTimers.forEach(clearTimeout);
-    homeLangu.hop(); homeLangu.mood = 'falando'; homeLangu.voice(0.7);
-    talkTimers = [[350, () => homeLangu.voice(0.2)], [600, () => homeLangu.voice(0.6)], [1000, () => { homeLangu.mood = 'parado'; }]].map(([ms, f]) => setTimeout(f, ms));
+    homeLango.hop(); homeLango.mood = 'falando'; homeLango.voice(0.7);
+    talkTimers = [[350, () => homeLango.voice(0.2)], [600, () => homeLango.voice(0.6)], [1000, () => { homeLango.mood = 'parado'; }]].map(([ms, f]) => setTimeout(f, ms));
   };
   const arrive = () => {
     trip++; sailing = false;
     $('route').firstElementChild.setAttribute('d', '');
     setBoat(pier(here, side));
-    homeLangu.color(MUNDO[here].cor);
+    homeLango.color(MUNDO[here].cor);
     greet();
   };
   const choose = (code) => {
@@ -873,7 +873,7 @@ if (roomId) {
     if (calm.matches) return arrive();
     sailing = true;
     talkTimers.forEach(clearTimeout);
-    homeLangu.mood = 'ouvindo'; $('bubble').textContent = '';
+    homeLango.mood = 'ouvindo'; $('bubble').textContent = '';
     const time = Math.min(1700, 650 + Math.hypot(to.x - from.x, to.y - from.y) * 1.3), start = performance.now();
     let foam = 0, painted = false;
     const step = (now) => {
@@ -890,7 +890,7 @@ if (roomId) {
       const c = mix(mid, to, t);
       $('route').firstElementChild.setAttribute('d', `M${p.x} ${p.y}Q${c.x} ${c.y} ${to.x} ${to.y}`);
       if (now - foam > 75) { foam = now; wake(); }
-      if (!painted && k > 0.55) { painted = true; homeLangu.color(MUNDO[code].cor); }
+      if (!painted && k > 0.55) { painted = true; homeLango.color(MUNDO[code].cor); }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -908,12 +908,12 @@ if (roomId) {
       $('sea').append(b);
     }
     $('sea').classList.toggle('full', islands.size > 7); // com todas as ilhas, a baleia muda de lugar
-    $('goLangu').hidden = !l.assistente;
+    $('goLango').hidden = !l.assistente;
     choose(islands.has(here) ? here : 'pt-BR');
     side = crowd(pier(here, -1), here) <= crowd(pier(here, 1), here) ? -1 : 1;
     new ResizeObserver(arrive).observe(sea); // também posiciona o barco na abertura
   }).catch(() => {});
-  $('goLangu').onclick = () => { location.href = '/langu'; };
+  $('goLango').onclick = () => { location.href = '/lango'; };
   if (location.pathname !== '/') $('linkError').textContent = 'Este link de sala não é válido.';
   limits.then((l) => {
     $('maxVideo').textContent = `até ${l.video} pessoas`;
