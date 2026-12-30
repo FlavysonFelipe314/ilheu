@@ -9,7 +9,7 @@ async function enviar(url, chave, body, headers = {}) {
 
 const naCloudflare = ({ url, chave, conta, modelo }) => async (audio, lingua) => (await enviar(
   `${url}/accounts/${conta}/ai/run/${modelo}`, chave,
-  JSON.stringify({ audio: audio.toString('base64'), task: 'transcribe', language: lingua, condition_on_previous_text: false }),
+  JSON.stringify({ audio: audio.toString('base64'), task: 'transcribe', language: lingua, condition_on_previous_text: false, vad_filter: true }), // sem o filtro de voz, silêncio e barulho viram "Obrigado."
   { 'Content-Type': 'application/json' },
 )).result;
 

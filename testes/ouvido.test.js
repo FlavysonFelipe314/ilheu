@@ -70,6 +70,7 @@ test('ouvido: na Cloudflare, manda o áudio no formato dela', async (t) => {
   assert.equal(pedido.auth, 'Bearer token-de-teste');
   assert.equal(pedido.audio, Buffer.from('RIFF').toString('base64'));
   assert.equal(pedido.language, 'pt');
+  assert.equal(pedido.vad_filter, true);
   status = 403;
   await assert.rejects(ouvir(Buffer.from('RIFF'), 'pt'), /OUVIDO_CONTA/);
 });
