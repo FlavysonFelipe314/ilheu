@@ -3,7 +3,7 @@ import { AccessToken, TrackSource as Grant } from 'livekit-server-sdk';
 import { AudioFrame, AudioSource, LocalAudioTrack, Room, RoomEvent, TrackPublishOptions, TrackSource } from '@livekit/rtc-node';
 import { IDIOMAS } from './idiomas.js';
 import { CANSADO, CHEGADA, OLA, buildPrompt } from './personalidade.js';
-import { RATE, createVoice, cutReply, plain } from './voz.js';
+import { RATE, createVoice, cutReply, plain, limpar } from './voz.js';
 import { janela } from '../servidor/limites.js';
 
 export const IDENTITY = 'assistente';
@@ -107,7 +107,8 @@ export function createAssistant(config, { model, ollama, chave, salas, perguntas
       let entry = null;
       try {
         await tell('pensando', item.pergunta); // confirma a todos o que foi recebido
-        const { reply, ...usage } = turn.ola ? { reply: turn.ola } : await think(history, signal);
+        const { reply: bruta, ...usage } = turn.ola ? { reply: turn.ola } : await think(history, signal);
+        const reply = turn.ola ? bruta : limpar(bruta, item.pessoa);
         Object.assign(item, usage, { llmMs: Date.now() - t0, resposta: plain(reply), idiomas: [...new Set([...reply.matchAll(/<([a-z]{2})>/gi)].map((m) => m[1].toLowerCase()))] });
         if (closed) throw new Error('O assistente saiu da sala antes de responder');
         if (signal.aborted) throw signal.reason;

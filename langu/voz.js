@@ -14,6 +14,13 @@ export function cutReply(reply, fraction) {
   return `${cut}…${last && !last[1] ? `</${last[2]}>` : ''}`;
 }
 
+/* O modelo às vezes copia o formato das mensagens e começa com “Ana:”, ou leva o “visse” do português para outro idioma. */
+export function limpar(reply, nome) {
+  const n = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return reply.replace(new RegExp(`^(\\s*(?:<[a-z]{2}>)?)\\s*(?:${n}|Langu)\\s*:\\s*`, 'i'), '$1')
+    .replace(/<([a-z]{2})>.*?<\/\1>/gis, (trecho) => trecho.replace(/,\s*(?:visse|oxente)\s*([?!.,])/gi, (_, fim) => (fim === ',' ? ',' : '.')).replace(/([>.!?]\s*)oxente[,!]\s*/gi, '$1'));
+}
+
 /* onAudio recebe cada frase assim que fica pronta. */
 export function createVoice({ python, voices } = {}) {
   const local = (f) => fileURLToPath(new URL(f, import.meta.url));
