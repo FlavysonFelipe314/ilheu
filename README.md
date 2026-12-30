@@ -1,29 +1,29 @@
-<p align="center"><img src="docs/img/icone.svg" width="110" alt="Léo, o camaleão do Ilhéu"></p>
-<h1 align="center">Ilhéu</h1>
-<p align="center">Cada idioma é uma ilha. Escolha uma no mapa, converse por voz com o Léo ou chame seus amigos.<br>
-Chamadas de vídeo e voz no próprio servidor, com um camaleão de IA que fala sete idiomas.</p>
+<p align="center"><img src="docs/img/icone.svg" width="110" alt="Langu, o calango do Tengu"></p>
+<h1 align="center">Tengu</h1>
+<p align="center">Cada idioma é uma ilha. Escolha uma no mapa, converse por voz com o Langu ou chame seus amigos.<br>
+Chamadas de vídeo e voz no próprio servidor, com um calango de IA que fala sete idiomas.</p>
 
-![Mapa com sete ilhas, uma por idioma, e o Léo no barco](docs/img/inicio.webp)
+![Mapa com sete ilhas, uma por idioma, e o Langu no barco](docs/img/inicio.webp)
 
-> **Ilhéu** é quem vive numa ilha. A ideia é essa: em cada idioma, deixar de ser turista e virar gente do lugar.
+> **Tengu** vem de *tengo*, “eu tenho” em espanhol, dito com sotaque do Nordeste. **Langu** é o apelido de calango, dito do mesmo jeito.
 >
-> Projeto em construção. As chamadas e a conversa com o Léo funcionam; contas, amigos e trilhas de estudo são os [próximos passos](#próximos-passos).
+> Projeto em construção. As chamadas e a conversa com o Langu funcionam; contas, amigos e trilhas de estudo são os [próximos passos](#próximos-passos).
 
 ## O que ele faz
 
 | | Como funciona |
 |---|---|
-| **Mapa** | Uma ilha por idioma. O Léo vai de barco até a escolhida, desvia das outras e muda de cor ao chegar. |
-| **Conversa com o Léo** | Voz nos dois sentidos, sem apertar nada a cada frase. Se você fala por cima, ele para e escuta. |
+| **Mapa** | Uma ilha por idioma. O Langu vai de barco até a escolhida, desvia das outras e muda de cor ao chegar. |
+| **Conversa com o Langu** | Voz nos dois sentidos, sem apertar nada a cada frase. Se você fala por cima, ele para e escuta. |
 | **Troca de ilha** | Dá para mudar de idioma no meio da conversa. Ele cumprimenta na língua nova e segue dali. |
 | **Vídeo** | Salas por link, até 10 pessoas, com câmera e tela ao mesmo tempo, tela cheia, reações e chat. |
-| **Voz** | Salas por link, até 50 pessoas. O Léo também pode ser chamado para o grupo. |
+| **Voz** | Salas por link, até 50 pessoas. O Langu também pode ser chamado para o grupo. |
 
-Idiomas do Léo: português, inglês, espanhol, italiano, alemão, russo e japonês.
+Idiomas do Langu: português, inglês, espanhol, italiano, alemão, russo e japonês.
 
 | A caminho da Itália | Pedindo um café em Roma |
 |:---:|:---:|
-| <img src="docs/img/viagem.webp" width="420" alt="O Léo navegando até a ilha do italiano"> | <img src="docs/img/conversa.webp" width="420" alt="Conversa em italiano com o Léo, com o chat aberto"> |
+| <img src="docs/img/viagem.webp" width="420" alt="O Langu navegando até a ilha do italiano"> | <img src="docs/img/conversa.webp" width="420" alt="Conversa em italiano com o Langu, com o chat aberto"> |
 
 ## Como funciona
 
@@ -37,7 +37,7 @@ flowchart LR
     subgraph S[Servidor]
       A[servidor/]
       K[LiveKit]
-      L[leo/]
+      L[langu/]
       V[Piper]
       O[Ollama]
     end
@@ -50,24 +50,24 @@ flowchart LR
     O <--> M[Modelo na nuvem]
 ```
 
-O Léo não é um recurso à parte do site: ele **entra na sala como mais um participante**. Por isso a voz dele chega pelo mesmo caminho da voz das pessoas, e vale tanto a sós quanto em grupo.
+O Langu não é um recurso à parte do site: ele **entra na sala como mais um participante**. Por isso a voz dele chega pelo mesmo caminho da voz das pessoas, e vale tanto a sós quanto em grupo.
 
 | Pasta | Responsabilidade |
 |---|---|
 | [`servidor`](servidor) | Site, entrada nas salas, configuração e limites de uso |
-| [`leo`](leo) | Conversa, interrupção, personalidade, idiomas, voz e medição |
-| [`public`](public) | Mapa, chamada, desenho e animação do Léo, sem framework |
+| [`langu`](langu) | Conversa, interrupção, personalidade, idiomas, voz e medição |
+| [`public`](public) | Mapa, chamada, desenho e animação do Langu, sem framework |
 | [`testes`](testes) | Permissões, limites, eco, interrupção e privacidade do registro |
 | [`docs`](docs) | [Arquitetura em detalhe](docs/ARQUITETURA.md) e [como publicar](docs/PUBLICAR.md) |
 
 ### Decisões de projeto
 
-- **Monólito modular.** Um processo Node cuida do site e do Léo. Só a mídia (LiveKit), a voz (Piper) e o modelo (Ollama) ficam em processos separados, porque têm carga e ciclo de vida diferentes.
-- **Interromper é parte da conversa.** Ao falar por cima, o áudio para e o histórico guarda só o trecho que chegou a ser ouvido. Assim o Léo não age como se você soubesse o que ele não terminou de dizer.
+- **Monólito modular.** Um processo Node cuida do site e do Langu. Só a mídia (LiveKit), a voz (Piper) e o modelo (Ollama) ficam em processos separados, porque têm carga e ciclo de vida diferentes.
+- **Interromper é parte da conversa.** Ao falar por cima, o áudio para e o histórico guarda só o trecho que chegou a ser ouvido. Assim o Langu não age como se você soubesse o que ele não terminou de dizer.
 - **Cada trecho com a sua voz.** O modelo marca os idiomas no texto (`<en>…</en>`) e o Piper troca de voz no meio da frase, sem sotaque emprestado.
-- **O Léo não escuta a si mesmo.** A fala reconhecida é comparada com o que ele está dizendo, e o eco é descartado.
+- **O Langu não escuta a si mesmo.** A fala reconhecida é comparada com o que ele está dizendo, e o eco é descartado.
 - **O tipo da sala faz parte do nome.** Trocar o link não transforma uma sala de voz em vídeo.
-- **Sem framework na tela.** O desenho do Léo é SVG animado por código, e o site só carrega arquivos próprios.
+- **Sem framework na tela.** O desenho do Langu é SVG animado por código, e o site só carrega arquivos próprios.
 
 ## Quanto demora
 
@@ -83,7 +83,8 @@ A transcrição acontece antes e fica fora dessa conta. Muitas dessas perguntas 
 
 ## Privacidade
 
-- **Fala:** quem transcreve é o navegador, e o áudio vai para o Google (Chrome) ou a Microsoft (Edge). A tela avisa antes.
+- **Fala no computador:** quem transcreve é o navegador, e o áudio vai para o Google (Chrome) ou a Microsoft (Edge). A tela avisa antes.
+- **Fala no celular:** com `OUVIDO_CHAVE`, cada fala dirigida ao Langu vai para a Groq virar texto, e o site não guarda o áudio. Sem ela, vale o reconhecimento do aparelho.
 - **Texto:** segue para o modelo, na nuvem do Ollama.
 - **Registro:** publicado, o site guarda só tempos e contagens. O texto das conversas só é gravado com `REGISTRAR_CONVERSAS=sim`, pensado para o desenvolvimento, e a tela muda o aviso quando isso está ligado.
 - **Chamadas:** não são gravadas, e o chat some quando a sala fecha.
@@ -94,9 +95,11 @@ Ainda não há login. Estes freios existem para ninguém gastar os recursos de q
 
 | Limite | Padrão | Variável |
 |---|---:|---|
-| Perguntas ao Léo por dia, somando todo mundo | 500 | `LEO_PERGUNTAS_DIA` |
-| Perguntas por sala, por minuto | 15 | `LEO_PERGUNTAS_MINUTO` |
-| Salas com o Léo ao mesmo tempo | 6 | `LEO_SALAS` |
+| Perguntas ao Langu por dia, somando todo mundo | 500 | `LANGU_PERGUNTAS_DIA` |
+| Perguntas por sala, por minuto | 15 | `LANGU_PERGUNTAS_MINUTO` |
+| Falas transcritas no celular por dia, somando todo mundo | 1500 | `OUVIDO_FALAS_DIA` |
+| Falas transcritas por sala, por minuto | 25 | `OUVIDO_FALAS_MINUTO` |
+| Salas com o Langu ao mesmo tempo | 6 | `LANGU_SALAS` |
 | Entradas em salas por endereço IP, por minuto | 20 | `ENTRADAS_MINUTO_IP` |
 | Pessoas por sala de vídeo e de voz | 10 e 50 | `MAX_VIDEO` e `MAX_VOZ` |
 
@@ -112,8 +115,8 @@ cd ilheu
 npm install
 cp .env.exemplo .env.dev
 python -m venv .venv
-.venv/Scripts/pip install -r leo/requirements.txt
-sh leo/baixar-vozes.sh vozes
+.venv/Scripts/pip install -r langu/requirements.txt
+sh langu/baixar-vozes.sh vozes
 npm run midia
 npm run dev
 ```
@@ -126,10 +129,10 @@ Para colocar no ar com o Coolify, veja [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ## Limites conhecidos
 
-- A conversa por voz foi testada no Chrome para computador. No celular, só um programa usa o microfone por vez: enquanto o Léo escuta, os outros da sala não ouvem você. Essa parte foi testada em simulação, ainda não em aparelhos reais. Firefox e Brave não transcrevem a fala; neles dá para escrever para o Léo no chat.
+- A conversa por voz foi testada no Chrome para computador. No celular, sem `OUVIDO_CHAVE`, cada pergunta começa com um toque, porque o reconhecimento do Android apita ao abrir, e os outros da sala não ouvem você durante a pergunta. Firefox e Brave não transcrevem a fala; neles dá para escrever para o Langu no chat.
 - Com caixa de som, a primeira palavra de uma interrupção pode se perder. Com fone, marque **Estou de fone de ouvido** nos ajustes.
 - Redes que só liberam a porta 443 podem bloquear as chamadas: falta configurar um servidor TURN.
-- O Léo erra como qualquer modelo de linguagem. Ele serve para praticar, não para corrigir uma prova.
+- O Langu erra como qualquer modelo de linguagem. Ele serve para praticar, não para corrigir uma prova.
 - O chinês existe no código, mas está desligado: a voz testada tem licença desconhecida, e a alternativa livre pede outro modelo só para ler os caracteres.
 
 ## Próximos passos

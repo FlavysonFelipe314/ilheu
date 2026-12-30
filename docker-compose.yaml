@@ -14,8 +14,11 @@ services:
       MAX_VOZ: ${MAX_VOZ:-50}
       OLLAMA_URL: http://ollama:11434
       ASSISTENTE_MODELO: ${ASSISTENTE_MODELO:-gemma4:cloud}
-      LEO_SALAS: ${LEO_SALAS:-6}
-      LEO_PERGUNTAS_DIA: ${LEO_PERGUNTAS_DIA:-500}
+      OUVIDO_CHAVE: ${OUVIDO_CHAVE:-}
+      OUVIDO_FALAS_DIA: ${OUVIDO_FALAS_DIA:-1500}
+      OUVIDO_FALAS_MINUTO: ${OUVIDO_FALAS_MINUTO:-25}
+      LANGU_SALAS: ${LANGU_SALAS:-6}
+      LANGU_PERGUNTAS_DIA: ${LANGU_PERGUNTAS_DIA:-500}
     expose: ["3010"]
     depends_on: [livekit, ollama]
     mem_limit: 1500m

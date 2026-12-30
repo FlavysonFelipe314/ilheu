@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readVoices } from '../leo/idiomas.js';
-import { createTelemetry } from '../leo/telemetria.js';
-import { cutReply } from '../leo/voz.js';
+import { readVoices } from '../langu/idiomas.js';
+import { createTelemetry } from '../langu/telemetria.js';
+import { cutReply } from '../langu/voz.js';
 
 test('idiomas: só entram os que têm arquivo de voz', () => {
   assert.deepEqual(readVoices({}), { pt: null });

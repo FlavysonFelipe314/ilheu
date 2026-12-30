@@ -111,6 +111,8 @@ export function createListener({ getTrack, getSpoken, lang, once = false, onInte
       rec = null;
       if (interim) { parts.push({ options: [interim], confidence: 0 }); interim = ''; schedule(); }
       else if (simple && !parts.length && ++empty === 3) onQuiet?.();
+      if (simple && once && !parts.length && (!error || error === 'no-speech')) return stop('no-speech'); // cada abertura apita: espera a pessoa tocar de novo
+      if (simple && once && parts.length) return finish(); // já ouviu a frase: não abre de novo só para esperar
       const busy = simple && error === 'audio-capture'; // o aparelho pode demorar a soltar o microfone
       if (error === 'network' || busy) failures++;
       if ((FATAL.includes(error) && !busy) || failures >= 3) return stop(error);

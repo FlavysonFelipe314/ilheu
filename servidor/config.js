@@ -20,9 +20,17 @@ export function readConfig(env = process.env) {
       ollama: env.OLLAMA_URL || (env.OLLAMA_API_KEY ? 'https://ollama.com' : 'http://localhost:11434'),
       chave: env.OLLAMA_API_KEY,
       registra: env.REGISTRAR_CONVERSAS === 'sim',
-      salas: limit('LEO_SALAS', 6, 1),
-      perguntasDia: limit('LEO_PERGUNTAS_DIA', 500, 1),
-      perguntasMinuto: limit('LEO_PERGUNTAS_MINUTO', 15, 1),
+      salas: limit('LANGU_SALAS', 6, 1),
+      perguntasDia: limit('LANGU_PERGUNTAS_DIA', 500, 1),
+      perguntasMinuto: limit('LANGU_PERGUNTAS_MINUTO', 15, 1),
+    } : null,
+    ouvido: env.OUVIDO_CHAVE ? {
+      chave: env.OUVIDO_CHAVE,
+      url: env.OUVIDO_URL || 'https://api.groq.com/openai/v1',
+      modelo: env.OUVIDO_MODELO || 'whisper-large-v3-turbo',
+      nome: env.OUVIDO_NOME || 'Groq',
+      porMinuto: limit('OUVIDO_FALAS_MINUTO', 25, 1), // por sala
+      porDia: limit('OUVIDO_FALAS_DIA', 1500, 1),
     } : null,
   };
 }

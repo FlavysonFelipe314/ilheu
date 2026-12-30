@@ -1,4 +1,4 @@
-// O Léo na sala: entra como participante, entende a fala transcrita, responde com voz e aceita interrupção.
+// O Langu na sala: entra como participante, entende a fala transcrita, responde com voz e aceita interrupção.
 import { AccessToken, TrackSource as Grant } from 'livekit-server-sdk';
 import { AudioFrame, AudioSource, LocalAudioTrack, Room, RoomEvent, TrackPublishOptions, TrackSource } from '@livekit/rtc-node';
 import { IDIOMAS } from './idiomas.js';
@@ -37,7 +37,7 @@ export function createAssistant(config, { model, ollama, chave, salas, perguntas
   }
 
   async function connect(name) {
-    const token = new AccessToken(config.key, config.secret, { identity: IDENTITY, name: 'Léo', ttl: '10m' });
+    const token = new AccessToken(config.key, config.secret, { identity: IDENTITY, name: 'Langu', ttl: '10m' });
     token.addGrant({ room: name, roomJoin: true, canPublish: true, canPublishData: true, canSubscribe: true, canPublishSources: [Grant.MICROPHONE] });
     const room = new Room();
     const source = new AudioSource(RATE, 1, 1000);
@@ -190,10 +190,11 @@ export function createAssistant(config, { model, ollama, chave, salas, perguntas
 
   return {
     idiomas: codes.map((c) => ({ rotulo: IDIOMAS[c].rotulo, fala: IDIOMAS[c].fala })),
+    presente: (name) => states.has(name),
     report: () => ({ modelo: model, salas: [...states].map(([sala, get]) => ({ sala, estado: get() })), perguntas: telemetry.recent() }),
     async call(name) {
       warm();
-      if (!active.has(name) && active.size >= salas) throw Object.assign(new Error('Limite de salas do Léo'), { lotado: true });
+      if (!active.has(name) && active.size >= salas) throw Object.assign(new Error('Limite de salas do Langu'), { lotado: true });
       if (!active.has(name)) active.set(name, connect(name));
       try { await active.get(name); } catch (e) { active.delete(name); throw e; }
     },

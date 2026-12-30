@@ -1,4 +1,4 @@
-// A voz do Léo: um único processo gera o áudio, um pedido por vez.
+// A voz do Langu: um único processo gera o áudio, um pedido por vez.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';

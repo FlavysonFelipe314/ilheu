@@ -1,10 +1,10 @@
-// Léo, o camaleão: um desenho que olha, ouve, pensa e fala. Sem estado de conversa aqui: quem usa manda.
+// Langu, o calango: um desenho que olha, ouve, pensa e fala. Sem estado de conversa aqui: quem usa manda.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SVG = (branch, id) => `<svg viewBox="0 0 400 420" aria-hidden="true">
   <defs><clipPath id="boca${id}"><path data-p="mouthClip"/></clipPath><clipPath id="olho${id}"><circle cx="100" cy="138" r="37.500"/><circle cx="300" cy="138" r="37.500"/></clipPath></defs>
   ${branch ? `<g><path d="M-60 392C60 372 180 404 300 384S440 372 470 366" fill="none" stroke="#5b3a21" stroke-width="34" stroke-linecap="round"/><path d="M-50 384C70 364 180 396 300 376" fill="none" stroke="#7d5230" stroke-width="8" stroke-linecap="round"/>
     <path d="M30 372C6 340 14 312 44 298c18 30 14 54-14 74Z" fill="#3f9b57"/><path d="M362 372c8-34 34-46 64-38-8 32-30 46-64 38Z" fill="#57b565"/></g>` : ''}
-  <g data-p="tail"><path class="c-main line" d="M246 340C330 366 388 312 372 250 360 206 304 208 302 246c-2 28 34 32 36 8" stroke-width="28"/><path class="c-dark line" d="M286 349l10-20M330 340l-4-22M364 306l-24-10" stroke-width="7"/></g>
+  <g data-p="tail"><path class="c-main" d="M238 318C300 352 352 338 366 288 378 246 356 222 384 176 404 236 396 260 396 296 390 372 306 398 236 364Z"/><path class="c-dark line" d="M290 341l-6 30M330 334l8 27M358 308l25 14M370 270l24 4M374 232l18 0" stroke-width="7"/></g>
   <g data-p="body">
     <ellipse class="c-main" cx="200" cy="312" rx="76" ry="76"/><ellipse class="c-light" cx="200" cy="326" rx="48" ry="56"/>
     <path class="c-dark line" d="M172 306q28 12 56 0M168 330q32 14 64 0M174 354q26 10 52 0" stroke-width="5" opacity=".35"/>
@@ -12,12 +12,12 @@ const SVG = (branch, id) => `<svg viewBox="0 0 400 420" aria-hidden="true">
   <g><path class="c-main line" d="M142 300C108 316 104 346 122 372" stroke-width="28"/><path class="c-main line" data-p="arm" d="M258 300c34 16 38 46 20 72" stroke-width="28"/>
     <path class="c-dark line" d="M112 380v10M130 382v10" stroke-width="16"/><path class="c-dark line" data-p="hand" d="M270 382v10M288 380v10" stroke-width="16"/></g>
   <g data-p="head">
-    <path class="c-dark" d="M204 14C250 44 284 88 284 142H116c0-54 38-98 88-128Z"/><path class="c-main" d="M202 38c34 28 58 62 58 104H140c0-42 28-76 62-104Z"/>
-    <path class="c-accent line" d="M201 62v30M176 86l6 24M227 86l-6 24" stroke-width="9"/>
-    <path class="c-main" d="M200 104c74 0 120 34 120 78 0 46-52 82-120 82S80 228 80 182c0-44 46-78 120-78Z"/>
+        <path class="c-main" d="M200 104c74 0 120 34 120 78 0 46-52 82-120 82S80 228 80 182c0-44 46-78 120-78Z"/>
     <path class="c-light" d="M200 200c52 0 92 6 104 18-20 28-58 46-104 46s-84-18-104-46c12-12 52-18 104-18Z"/>
     <g class="c-accent"><circle cx="160" cy="138" r="7"/><circle cx="242" cy="136" r="8"/><circle cx="200" cy="126" r="6"/><circle cx="182" cy="152" r="4"/><circle cx="222" cy="156" r="5"/></g>
     <path class="c-dark line" d="M190 180v2M210 180v2" stroke-width="7"/>
+    <path d="M134 116C132 52 156 30 200 30s68 22 66 86Z" fill="#7a4526"/><path d="M58 98C76 26 134-4 200-4s124 30 142 102C300 70 252 98 200 98S100 70 58 98Z" fill="#b87340"/><path d="M78 76C98 30 144 12 200 12s102 18 122 64" fill="none" stroke="#f3cf94" stroke-width="4" stroke-dasharray="9 8" stroke-linecap="round"/>
+    <path class="c-accent" d="m200 26 7.500 15.500 17 2.300-12.400 11.900 3 16.900L200 64.500l-15.100 8.100 3-16.900-12.400-11.900 17-2.300Z"/><g fill="#f3cf94"><circle cx="146" cy="56" r="8"/><circle cx="254" cy="56" r="8"/></g>
     <circle cx="98" cy="214" r="12" fill="#ff7b6b" opacity=".45"/><circle cx="302" cy="214" r="12" fill="#ff7b6b" opacity=".45"/>
     <path data-p="mouth" fill="#5a1620"/><g clip-path="url(#boca${id})"><ellipse data-p="inner" cx="200" cy="270" rx="38" ry="26" fill="#ff7d92"/></g>
     <path data-p="lip" class="c-dark line" stroke-width="7"/>
@@ -31,8 +31,8 @@ addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY,
 let count = 0;
 
 /** mood: 'parado', 'ouvindo', 'pensando' ou 'falando'. voice(v): 0 a 1, abre a boca. */
-export function createLeo(box, { branch = false } = {}) {
-  box.classList.add('leo');
+export function createLangu(box, { branch = false } = {}) {
+  box.classList.add('langu');
   box.innerHTML = SVG(branch, ++count);
   const svg = box.firstElementChild;
   const p = Object.fromEntries([...svg.querySelectorAll('[data-p]')].map((el) => [el.dataset.p, el]));
@@ -100,11 +100,11 @@ export function createLeo(box, { branch = false } = {}) {
   }
   requestAnimationFrame(frame);
 
-  const leo = {
+  const langu = {
     get mood() { return mood; },
     set mood(m) { if (m === mood) return; if (m === 'ouvindo') wink = 1; mood = m; look.next = 0; if (m !== 'falando') target = 0; },
     voice(v) { target = Math.min(1, v); },
-    color(theme) { for (const [k, v] of Object.entries(theme)) box.style.setProperty(`--leo-${k}`, v); },
+    color(theme) { for (const [k, v] of Object.entries(theme)) box.style.setProperty(`--langu-${k}`, v); },
     hop() { hop = 1; joy = Math.max(joy, 0.8); },
     /* Joga a língua até um ponto da tela. */
     lick(x, y, hit) {
@@ -112,12 +112,12 @@ export function createLeo(box, { branch = false } = {}) {
       if (!tongue) tongue = { t: 0, x: (x - r.left) * k - 200, y: (y - r.top) * k - 226, hit };
     },
   };
-  box.addEventListener('click', () => { const r = svg.getBoundingClientRect(); leo.lick(r.left + r.width * (0.5 + (Math.random() - 0.5) * 1.1), r.top - r.height * 0.05); });
-  return leo;
+  box.addEventListener('click', () => { const r = svg.getBoundingClientRect(); langu.lick(r.left + r.width * (0.5 + (Math.random() - 0.5) * 1.1), r.top - r.height * 0.05); });
+  return langu;
 }
 
-/* A mosca do cenário: clicar nela faz o Léo caçar. */
-export function createFly(area, getLeo) {
+/* A mosca do cenário: clicar nela faz o Langu caçar. */
+export function createFly(area, getLangu) {
   if (calm) return;
   const fly = Object.assign(document.createElement('button'), { className: 'fly', type: 'button', tabIndex: -1 });
   fly.setAttribute('aria-hidden', 'true');
@@ -133,6 +133,6 @@ export function createFly(area, getLeo) {
   fly.onclick = (e) => {
     e.stopPropagation();
     const r = fly.getBoundingClientRect();
-    getLeo().lick(r.left + r.width / 2, r.top + r.height / 2, () => { fly.hidden = true; setTimeout(() => { fly.hidden = false; }, 3500); });
+    getLangu().lick(r.left + r.width / 2, r.top + r.height / 2, () => { fly.hidden = true; setTimeout(() => { fly.hidden = false; }, 3500); });
   };
 }

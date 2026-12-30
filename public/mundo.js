@@ -1,4 +1,4 @@
-// O arquipélago: uma ilha por idioma, com a cor que o Léo veste ali. x, y e celular são a posição no mapa, em %.
+// O arquipélago: uma ilha por idioma, com a cor que o Langu veste ali. x, y e celular são a posição no mapa, em %.
 // Os degradês (url(#...)) ficam em index.html, uma vez só para todas as ilhas.
 const g = (x, y, s, art, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})"${extra}>${art}</g>`;
 const palm = (x, y, s = 1) => g(x, y, s, `<path d="M0 0C5-18 3-32-4-46" fill="none" stroke="#7b4d2b" stroke-width="7" stroke-linecap="round"/><path d="M1-4C5-19 3-32-4-44" fill="none" stroke="#b07a48" stroke-width="2.500" stroke-linecap="round"/><g class="sway"><path d="M-4-46C-22-62-38-52-42-36-28-45-16-45-4-46ZM-4-46C-8-68-30-72-40-63-24-62-14-56-4-46Z" fill="#23854a"/><path d="M-4-46C8-66 28-60 36-45 20-49 8-49-4-46ZM-4-46C14-47 25-34 25-19 16-32 6-39-4-46ZM-4-46C-18-44-24-32-22-20-16-32-10-38-4-46Z" fill="#37a95e"/></g><circle cx="-2" cy="-42" r="3.500" fill="#7b4d2b"/><circle cx="-8" cy="-41" r="3" fill="#93602f"/>`);

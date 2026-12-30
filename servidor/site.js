@@ -1,15 +1,18 @@
-// O site: páginas, entrada nas salas e chamada do Léo.
+// O site: páginas, entrada nas salas e chamada do Langu.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { AccessToken, RoomServiceClient, TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { enderecoDe, janela } from './limites.js';
+import { createOuvido } from './ouvido.js';
 
 const ROOM = /^[a-z0-9-]{6,40}$/;
 const FILES = {
   '/app.js': ['public/app.js', 'text/javascript'],
   '/fala.js': ['public/fala.js', 'text/javascript'],
-  '/leo.js': ['public/leo.js', 'text/javascript'],
+  '/escuta.js': ['public/escuta.js', 'text/javascript'],
+  '/captura.js': ['public/captura.js', 'text/javascript'],
+  '/langu.js': ['public/langu.js', 'text/javascript'],
   '/mundo.js': ['public/mundo.js', 'text/javascript'],
   '/style.css': ['public/style.css', 'text/css'],
   '/onda.svg': ['public/onda.svg', 'image/svg+xml'],
@@ -37,6 +40,8 @@ async function readJson(req) {
 
 export function createServer(config, rooms = new RoomServiceClient(config.internalUrl, config.key, config.secret), assistant = null) {
   const podeEntrar = janela(config.entradasPorMinuto, 60000), podeChamar = janela(config.entradasPorMinuto, 60000);
+  const ouvir = config.ouvido && assistant ? createOuvido(config.ouvido) : null;
+  const falasMinuto = janela(config.ouvido?.porMinuto ?? 1, 60000), falasDia = janela(config.ouvido?.porDia ?? 1, 86400000);
   const verifier = new TokenVerifier(config.key, config.secret);
   const media = new URL(config.publicUrl).host;
   const csp = [
@@ -64,9 +69,32 @@ export function createServer(config, rooms = new RoomServiceClient(config.intern
       if (action === 'chamar') await assistant.call(room); else await assistant.dismiss(room);
       reply(200, { ok: true });
     } catch (e) {
-      if (e.lotado) return reply(429, { error: 'O Léo está conversando com muita gente agora. Tente daqui a pouco.' });
+      if (e.lotado) return reply(429, { error: 'O Langu está conversando com muita gente agora. Tente daqui a pouco.' });
       console.error('Assistente:', e.message);
-      reply(502, { error: 'O Léo não conseguiu entrar. A sala pode estar cheia.' });
+      reply(502, { error: 'O Langu não conseguiu entrar. A sala pode estar cheia.' });
+    }
+  }
+
+  // Uma fala de quem está na sala com o Langu vira texto. O áudio não é guardado.
+  async function hear(req, res) {
+    const reply = replyTo(res);
+    if (!ouvir) return reply(404, { error: 'A transcrição não está ativada.' });
+    let room;
+    try { room = (await verifier.verify(req.headers.authorization?.replace('Bearer ', ''), '12h')).video.room; } catch { /* sem passe */ }
+    if (!room || !assistant.presente(room)) return reply(403, { error: 'Chame o Langu para a sala antes de falar com ele.' });
+    const lingua = new URL(req.url, 'http://x').searchParams.get('lingua')?.slice(0, 2);
+    if (!assistant.idiomas.some((i) => i.fala.startsWith(`${lingua}-`))) return reply(400, { error: 'Idioma desconhecido.' });
+    if (!falasMinuto(room) || !falasDia()) return reply(429, { error: 'Muitas falas seguidas. Espere um pouco e tente de novo.' });
+    const partes = [];
+    let bytes = 0;
+    for await (const parte of req) {
+      bytes += parte.length;
+      if (bytes > 3e6) return reply(413, { error: 'A fala ficou longa demais.' });
+      partes.push(parte);
+    }
+    try { reply(200, { texto: await ouvir(Buffer.concat(partes), lingua) }); } catch (e) {
+      console.error('Ouvido:', e.message);
+      reply(502, { error: 'Não consegui entender agora. Tente de novo.' });
     }
   }
 
@@ -107,6 +135,7 @@ export function createServer(config, rooms = new RoomServiceClient(config.intern
   return http.createServer(async (req, res) => {
     const path = req.url.split('?')[0];
     if (path === '/api/entrar' && req.method === 'POST') return join(req, res);
+    if (path === '/api/ouvir' && req.method === 'POST') return hear(req, res);
     if (path === '/api/assistente' && req.method === 'POST') return assist(req, res);
     if (path.startsWith('/painel') || path === '/api/telemetria') {
       // Mostra o que as pessoas disseram: só abre neste computador, e o Host impede acesso via outro site.
@@ -116,9 +145,9 @@ export function createServer(config, rooms = new RoomServiceClient(config.intern
       if (path === '/api/telemetria') return replyTo(res)(200, assistant.report());
     }
     if (path === '/api/limites') {
-      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ...config.limits, assistente: !!assistant, registra: !!config.assistente?.registra, idiomas: assistant?.idiomas ?? [] }));
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ...config.limits, assistente: !!assistant, registra: !!config.assistente?.registra, ouvido: ouvir ? config.ouvido.nome : null, idiomas: assistant?.idiomas ?? [] }));
     }
-    const isPage = path === '/' || path === '/leo' || path.startsWith('/sala/') || path.startsWith('/voz/');
+    const isPage = path === '/' || path === '/langu' || path === '/leo' || path.startsWith('/sala/') || path.startsWith('/voz/');
     const file = isPage ? ['public/index.html', 'text/html'] : FILES[path];
     if (!file) return res.writeHead(404).end('Não encontrado');
     try {

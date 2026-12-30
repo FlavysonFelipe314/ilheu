@@ -1,4 +1,4 @@
-// Mede cada pergunta feita ao Léo. Com pasta, guarda tudo (com o texto) em um arquivo por dia.
+// Mede cada pergunta feita ao Langu. Com pasta, guarda tudo (com o texto) em um arquivo por dia.
 // Sem pasta, que é o padrão, só escreve tempos e contagens no registro do serviço, nunca o que foi dito.
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
 
@@ -8,7 +8,7 @@ const PESSOAL = ['sala', 'pessoa', 'pergunta', 'alternativas', 'resposta'];
 export async function createTelemetry(dir) {
   if (!dir) return {
     recent: () => [],
-    record: (item) => console.log('Léo:', JSON.stringify(Object.fromEntries(Object.entries(item).filter(([k]) => !PESSOAL.includes(k))))),
+    record: (item) => console.log('Langu:', JSON.stringify(Object.fromEntries(Object.entries(item).filter(([k]) => !PESSOAL.includes(k))))),
   };
   await mkdir(dir, { recursive: true });
   const items = [];

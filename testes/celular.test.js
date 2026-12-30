@@ -18,7 +18,7 @@ test('celular: repetições do serviço viram uma frase só', () => {
   assert.equal(mergeDraft(['hello there', 'there']), 'hello there');
 });
 
-test('celular: ouve uma frase por vez, envia uma vez só e se cala enquanto o Léo fala', async () => {
+test('celular: ouve uma frase por vez, envia uma vez só e se cala enquanto o Langu fala', async () => {
   const turnos = [];
   let quieto = 0, fim = null;
   const l = createListener({ simple: true, getTrack: () => null, getSpoken: () => '', lang: 'pt-BR', onInterim() {}, onVoice() {}, onTurn: (t) => turnos.push(t.texto), onStop: (e) => { fim = e; }, onQuiet: () => { quieto++; } });
@@ -32,7 +32,7 @@ test('celular: ouve uma frase por vez, envia uma vez só e se cala enquanto o L�
   const segundo = abertos.at(-1);
   assert.notEqual(segundo, primeiro); // reabriu sozinho
   l.sync(true);
-  segundo.ouvir('voz do próprio Léo');
+  segundo.ouvir('voz do próprio Langu');
   await espera(400);
   assert.equal(turnos.length, 1);
   l.sync(false);
