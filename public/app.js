@@ -277,7 +277,7 @@ function render() {
   $('screen').setAttribute('aria-pressed', me.isScreenShareEnabled);
   $('screen').setAttribute('aria-label', me.isScreenShareEnabled ? 'Parar de mostrar a tela' : 'Mostrar tela');
   const helper = room.remoteParticipants.has('assistente');
-  $('assistant').hidden = !assistantEnabled;
+  $('assistant').hidden = !assistantEnabled || arriving;
   $('assistant').setAttribute('aria-pressed', helper);
   label($('assistant'), helper ? 'Dispensar o Lango' : 'Chamar o Lango');
   if (!helper && listener) listener.stop();
@@ -479,13 +479,19 @@ function interrupt() {
   render();
 }
 
+let arriving = false;
 function paintLine(helper) {
-  $('line').hidden = !helper;
-  if (!helper) return;
+  $('line').hidden = !helper && !direct;
+  document.body.classList.toggle('toque', borrow());
+  $('line').classList.toggle('espera', !helper); // a sós, a ilha aparece antes de ele chegar
+  if (!helper) {
+    $('said').textContent = $('heard').textContent = '';
+    $('lineState').textContent = arriving ? 'O Lango está chegando…' : 'O Lango não está aqui. Toque em “Chamar o Lango”.';
+    return;
+  }
   const muted = !micOn();
   $('talk').textContent = borrow() ? (mode ? 'Cancelar' : 'Falar') : mode === 'conversa' ? 'Pausar' : 'Conversar';
   $('talk').setAttribute('aria-pressed', !!mode);
-  document.body.classList.toggle('toque', borrow());
   $('once').textContent = mode === 'pergunta' ? 'Cancelar pergunta' : 'Só uma pergunta';
   $('once').hidden = borrow() || mode === 'conversa' || bot.estado !== 'aguardando';
   $('cut').hidden = bot.estado === 'aguardando';
@@ -662,16 +668,20 @@ all('.headset').forEach((box) => {
 });
 $('consent').onclose = () => { if ($('consent').returnValue === 'ok') callAssistant('chamar'); };
 async function callAssistant(action) {
+  let ok = false;
   $('assistant').disabled = true;
   try {
     const res = await fetch('/api/assistente', { method: 'POST', body: JSON.stringify({ token, action }) });
-    if (!res.ok) setStatus((await res.json()).error);
+    ok = res.ok;
+    if (!ok) setStatus((await res.json()).error);
     else if (action === 'chamar' && !direct) { $('said').textContent = 'Cheguei! Toque no botão amarelo e fale comigo.'; $('line').dataset.show = 'said'; }
   } catch { setStatus('Não foi possível chamar o Lango.'); }
   $('assistant').disabled = false;
+  return ok;
 }
 $('assistant').onclick = () => {
   if (room.remoteParticipants.has('assistente')) return callAssistant('dispensar');
+  if (direct) return meetLango();
   $('consent').returnValue = '';
   $('consent').showModal();
 };
@@ -688,11 +698,15 @@ $('linkForm').onsubmit = (e) => {
 };
 /* Conversa direta: o Lango entra, cumprimenta no idioma da ilha e a escuta já fica aberta. */
 async function meetLango() {
-  setStatus('O Lango está chegando…');
-  await callAssistant('chamar');
-  for (let i = 0; i < 50 && !room?.remoteParticipants.has('assistente'); i++) await new Promise((r) => setTimeout(r, 100));
-  if (!room?.remoteParticipants.has('assistente')) return;
+  arriving = true;
   countStatus();
+  render();
+  const called = await callAssistant('chamar');
+  for (let i = 0; called && i < 50 && !room?.remoteParticipants.has('assistente'); i++) await new Promise((r) => setTimeout(r, 100));
+  arriving = false;
+  if (!room) return;
+  render();
+  if (!room.remoteParticipants.has('assistente')) return;
   $('said').textContent = '';
   await publish('assistente', JSON.stringify({ ola: $('lang').value }));
   if (!borrow()) await listen('conversa');
