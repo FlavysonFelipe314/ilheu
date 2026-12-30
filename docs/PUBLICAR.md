@@ -11,7 +11,7 @@ O [`docker-compose.yaml`](../docker-compose.yaml) sobe três serviços: o site c
 4. No firewall do servidor e do provedor, libere **7881/TCP** e **7882/UDP**.
 5. Publique. A primeira vez demora mais, porque baixa 440 MB de vozes.
 6. No terminal do contêiner `ollama`, rode `ollama signin` e abra o link que aparecer. Só é preciso uma vez.
-7. Para o Lango ouvir no celular sem apito, crie uma chave em [console.groq.com](https://console.groq.com/keys), preencha `OUVIDO_CHAVE` nas variáveis e publique de novo. É opcional.
+7. Para o Lango ouvir no Brave e, no celular, sem apito, abra **Workers AI** no painel da Cloudflare, escolha **Use REST API** e crie o token. Preencha `OUVIDO_CHAVE` com o token e `OUVIDO_CONTA` com o Account ID, e publique de novo. É opcional.
 8. Teste com um celular fora do Wi-Fi.
 
 ## Se algo falhar

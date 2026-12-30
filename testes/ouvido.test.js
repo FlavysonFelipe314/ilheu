@@ -4,6 +4,7 @@ import http from 'node:http';
 import { registerHooks } from 'node:module';
 import { readConfig } from '../servidor/config.js';
 import { createServer } from '../servidor/site.js';
+import { createOuvido } from '../servidor/ouvido.js';
 
 registerHooks({ resolve: (s, c, next) => next(s === '/fala.js' ? new URL('../public/fala.js', import.meta.url).href : s, c) });
 const { createDetector, wav } = await import('../public/escuta.js');
@@ -51,4 +52,24 @@ test('ouvido: só transcreve para quem está na sala com o Lango', async (t) => 
   await ouvir(token);
   assert.equal((await ouvir(token)).status, 429);
   assert.equal((await (await fetch(`${base}/api/limites`)).json()).ouvido, 'Groq');
+});
+
+test('ouvido: na Cloudflare, manda o áudio no formato dela', async (t) => {
+  let pedido, status = 200;
+  const falso = http.createServer(async (req, res) => { let b = ''; for await (const c of req) b += c; pedido = { url: req.url, auth: req.headers.authorization, ...JSON.parse(b) }; res.writeHead(status).end(JSON.stringify({ success: true, result: { text: ' Olá, Lango. ', segments: [{ text: ' Olá, Lango.', no_speech_prob: 0.01 }] } })); });
+  await new Promise((r) => falso.listen(0, '127.0.0.1', r));
+  t.after(() => { falso.closeAllConnections(); falso.close(); });
+  const base = { LIVEKIT_URL: 'https://midia.test', LIVEKIT_API_KEY: 'k', LIVEKIT_API_SECRET: 'segredo-somente-para-testes-automatizados', OUVIDO_CHAVE: ' token-de-teste\n' };
+  const { ouvido } = readConfig({ ...base, OUVIDO_CONTA: ' abc123 ' });
+  assert.equal(ouvido.url, 'https://api.cloudflare.com/client/v4');
+  assert.equal(ouvido.nome, 'Cloudflare');
+  assert.equal(readConfig(base).ouvido.nome, 'Groq');
+  const ouvir = createOuvido({ ...ouvido, url: `http://127.0.0.1:${falso.address().port}` });
+  assert.equal(await ouvir(Buffer.from('RIFF'), 'pt'), 'Olá, Lango.');
+  assert.equal(pedido.url, '/accounts/abc123/ai/run/@cf/openai/whisper-large-v3-turbo');
+  assert.equal(pedido.auth, 'Bearer token-de-teste');
+  assert.equal(pedido.audio, Buffer.from('RIFF').toString('base64'));
+  assert.equal(pedido.language, 'pt');
+  status = 403;
+  await assert.rejects(ouvir(Buffer.from('RIFF'), 'pt'), /OUVIDO_CONTA/);
 });

@@ -84,7 +84,7 @@ A transcrição acontece antes e fica fora dessa conta. Muitas dessas perguntas 
 ## Privacidade
 
 - **Fala no computador:** quem transcreve é o navegador, e o áudio vai para o Google (Chrome) ou a Microsoft (Edge). A tela avisa antes.
-- **Fala no celular:** com `OUVIDO_CHAVE`, cada fala dirigida ao Lango vai para a Groq virar texto, e o site não guarda o áudio. Sem ela, vale o reconhecimento do aparelho.
+- **Fala no celular e no Brave:** com `OUVIDO_CHAVE` e `OUVIDO_CONTA`, cada fala dirigida ao Lango vai para a Cloudflare virar texto. O site não guarda o áudio. Sem elas, vale o reconhecimento do aparelho.
 - **Texto:** segue para o modelo, na nuvem do Ollama.
 - **Registro:** publicado, o site guarda só tempos e contagens. O texto das conversas só é gravado com `REGISTRAR_CONVERSAS=sim`, pensado para o desenvolvimento, e a tela muda o aviso quando isso está ligado.
 - **Chamadas:** não são gravadas, e o chat some quando a sala fecha.
@@ -97,7 +97,7 @@ Ainda não há login. Estes freios existem para ninguém gastar os recursos de q
 |---|---:|---|
 | Perguntas ao Lango por dia, somando todo mundo | 500 | `LANGO_PERGUNTAS_DIA` |
 | Perguntas por sala, por minuto | 15 | `LANGO_PERGUNTAS_MINUTO` |
-| Falas transcritas no celular por dia, somando todo mundo | 1500 | `OUVIDO_FALAS_DIA` |
+| Falas transcritas no servidor por dia, somando todo mundo | 1500 | `OUVIDO_FALAS_DIA` |
 | Falas transcritas por sala, por minuto | 25 | `OUVIDO_FALAS_MINUTO` |
 | Salas com o Lango ao mesmo tempo | 6 | `LANGO_SALAS` |
 | Entradas em salas por endereço IP, por minuto | 20 | `ENTRADAS_MINUTO_IP` |
@@ -129,7 +129,7 @@ Para colocar no ar com o Coolify, veja [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ## Limites conhecidos
 
-- A conversa por voz foi testada no Chrome para computador. No celular, sem `OUVIDO_CHAVE`, cada pergunta começa com um toque, porque o reconhecimento do Android apita ao abrir, e os outros da sala não ouvem você durante a pergunta. Firefox e Brave não transcrevem a fala; neles dá para escrever para o Lango no chat.
+- A conversa por voz foi testada no Chrome para computador. No celular, sem `OUVIDO_CHAVE`, cada pergunta começa com um toque, porque o reconhecimento do Android apita ao abrir, e os outros da sala não ouvem você durante a pergunta. Firefox e Brave não transcrevem a fala: sem `OUVIDO_CHAVE`, neles dá para escrever para o Lango no chat.
 - Com caixa de som, a primeira palavra de uma interrupção pode se perder. Com fone, marque **Estou de fone de ouvido** nos ajustes.
 - Redes que só liberam a porta 443 podem bloquear as chamadas: falta configurar um servidor TURN.
 - O Lango erra como qualquer modelo de linguagem. Ele serve para praticar, não para corrigir uma prova.
